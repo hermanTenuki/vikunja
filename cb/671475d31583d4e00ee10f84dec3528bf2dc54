@@ -1,0 +1,27 @@
+frontend/tests/e2e/task/overview.spec.ts
+  s_fb233c7848f7d5::t_cf6a9ba8c814ff 187-208
+  s_fb233c7848f7d5::t_c40f892de83070 182-186
+frontend/src/i18n/index.ts
+  s_fb233c7848f7d5::t_7b91f75acf1bcf 104-107
+frontend/src/components/tasks/partials/SingleTaskInProject.vue
+  s_fb233c7848f7d5::t_7b91f75acf1bcf 116,290,362-365
+  s_fb233c7848f7d5::t_a2751c65bf7eaa 366
+frontend/src/i18n/lang/en.json
+  s_fb233c7848f7d5::t_7b91f75acf1bcf 1173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cb671475d31583d4e00ee10f84dec3528bf2dc54",
+  "prompts": {},
+  "sessions": {
+    "s_fb233c7848f7d5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24742-994f-7b12-a43d-1ca6f98075ce",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
