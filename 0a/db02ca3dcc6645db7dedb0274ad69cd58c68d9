@@ -1,0 +1,66 @@
+frontend/src/helpers/calculateItemPosition.ts
+  s_c301d13583531c::t_328bde6917d4d3 20-21
+pkg/routes/api/v2/task_bucket.go
+  s_c301d13583531c::t_b30670610f5a4c 52-56,66
+pkg/models/kanban_task_bucket_test.go
+  s_c301d13583531c::t_c0f1e3def844d7 311-315,328,587-690,692-697
+  s_c301d13583531c::t_09e80a1829f1fc 691
+  s_c301d13583531c::t_6fe9c3489d1bed 698-699
+pkg/webtests/huma_task_bucket_test.go
+  s_c301d13583531c::t_c0f1e3def844d7 20,55-74,147
+pkg/models/task_position_test.go
+  s_c301d13583531c::t_c0f1e3def844d7 344,382
+frontend/src/client/queries/kanban.ts
+  s_c301d13583531c::t_3ea52c2256cca0 1-9,56-85,112,114-116,123-135,137-138,144,147-153
+  s_c301d13583531c::t_328bde6917d4d3 145-146
+frontend/src/components/project/views/ProjectKanban.vue
+  s_c301d13583531c::t_c5deff76f8dd77 591
+  s_c301d13583531c::t_326532bd0b3407 245,553-557
+  s_c301d13583531c::t_870ea79889d47c 558
+frontend/src/client/queries/contextMutation.ts
+  s_c301d13583531c::t_9cfed5e1b01153 17,43-45
+frontend/tests/e2e/task/bucket-select.spec.ts
+  s_c301d13583531c::t_3bfc978f2a49d4 91-92,100,106-155
+  s_c301d13583531c::t_fd5cba78ae5300 7,68-90,93-99,101-105
+  s_c301d13583531c::t_5a6cdc5f1e2b17 156
+pkg/models/kanban_task_bucket.go
+  s_c301d13583531c::t_c7b8eac7051be8 42-45
+  s_c301d13583531c::t_b30670610f5a4c 20,323,330-337,345-418
+frontend/src/helpers/calculateTaskPosition.test.ts
+  s_c301d13583531c::t_328bde6917d4d3 21-24
+frontend/src/client/queries/taskMutations.test.ts
+  s_c301d13583531c::t_e41d0f40c14d96 31,254-255,259,264,266-268,271,276-282,285
+  s_c301d13583531c::t_2784584cb91b2d 853
+  s_c301d13583531c::t_31c6c2f798c992 253,256-258,260-263,265,269-270,272-275,283-284,859-860,862,867-880,894,896,899,902
+  s_c301d13583531c::t_32165bc647e2da 286-287
+frontend/src/client/queries/taskMutations.ts
+  s_c301d13583531c::t_326532bd0b3407 415-424
+  s_c301d13583531c::t_c5deff76f8dd77 30,89,94,98,113,178,360,402,407-412,414,426,430,432,441
+frontend/src/components/tasks/partials/BucketSelect.vue
+  s_c301d13583531c::t_c5deff76f8dd77 127
+pkg/models/task_position.go
+  s_c301d13583531c::t_b30670610f5a4c 360,379
+  s_c301d13583531c::t_c7b8eac7051be8 53-54
+frontend/src/client/queries/kanbanMutations.ts
+  s_c301d13583531c::t_326532bd0b3407 116-117,120
+  s_c301d13583531c::t_9cfed5e1b01153 2,4-5,105-106,108-115,121,125-126
+  s_c301d13583531c::t_6baa5cc42f0755 107
+frontend/src/client/generated/types.gen.ts
+  s_c301d13583531c::t_2f6e35af7cd6a7 2606,9331-9336
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0adb02ca3dcc6645db7dedb0274ad69cd58c68d9",
+  "prompts": {},
+  "sessions": {
+    "s_c301d13583531c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a247c0-b015-7c73-9aa1-471d85f96fa3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
