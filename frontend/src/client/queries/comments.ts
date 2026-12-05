@@ -16,6 +16,7 @@ import type {
 	TaskCommentsListData,
 } from '@/client/generated'
 import {contextMutationOptions} from './contextMutation'
+import {relateNewTaskLinks} from './linkedTaskRelations'
 import {
 	invalidateTaskMembership,
 	mapTaskEverywhere,
@@ -134,6 +135,7 @@ export function createCommentMutationOptions() {
 				...task,
 				comment_count: task.comment_count === undefined ? undefined : task.comment_count + 1,
 			}))
+			return relateNewTaskLinks(client, taskId, comment.comment ?? '')
 		},
 		onSettled: ({taskId}, client) => Promise.all([
 			client.invalidateQueries({
@@ -152,6 +154,7 @@ export function updateCommentMutationOptions() {
 			taskId: number,
 			id: number,
 			comment: string,
+			previousComment?: string,
 		}) =>
 			(await taskCommentsUpdate({
 				path: {
@@ -160,12 +163,13 @@ export function updateCommentMutationOptions() {
 				},
 				body: {comment},
 			})).data,
-		onSuccess: (updated, {taskId, id}, client) => {
+		onSuccess: (updated, {taskId, id, previousComment}, client) => {
 			// The v2 update handler echoes the request body: only the text is real.
 			mapCommentEverywhere(client, taskId, id, comment => normalizeComment({
 				...comment,
 				comment: updated.comment ?? comment.comment,
 			}))
+			if (previousComment !== undefined) return relateNewTaskLinks(client, taskId, updated.comment ?? '', previousComment)
 		},
 		onSettled: ({taskId}, client) => client.invalidateQueries({queryKey: commentKeys.task(taskId)}),
 	})

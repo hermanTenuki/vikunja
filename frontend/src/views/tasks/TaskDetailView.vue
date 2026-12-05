@@ -401,7 +401,7 @@
 
 					<!-- Related Tasks -->
 					<div
-						v-if="activeFields.relatedTasks"
+						v-if="activeFields.relatedTasks || hasRelatedTasks"
 						class="content details mbe-0"
 					>
 						<h2 class="task-section-title">
@@ -1031,6 +1031,8 @@ const activeFields: { [type in FieldType]: boolean } = reactive({
 	timeTracking: false,
 })
 
+const hasRelatedTasks = computed(() => Object.keys(task.value.related_tasks ?? {}).length > 0)
+
 function setActiveFields() {
 	// Set all active fields based on values in the model
 	activeFields.assignees = (task.value.assignees?.length ?? 0) > 0
@@ -1041,7 +1043,7 @@ function setActiveFields() {
 	activeFields.labels = (task.value.labels?.length ?? 0) > 0
 	activeFields.percentDone = (task.value.percent_done ?? 0) > 0
 	activeFields.priority = task.value.priority !== PRIORITIES.UNSET
-	activeFields.relatedTasks = Object.keys(task.value.related_tasks ?? {}).length > 0
+	activeFields.relatedTasks = hasRelatedTasks.value
 	activeFields.reminders = (task.value.reminders?.length ?? 0) > 0
 	activeFields.repeatAfter = (task.value.repeat_after ?? 0) > 0
 		|| task.value.repeat_mode !== TASK_REPEAT_MODES.REPEAT_MODE_DEFAULT

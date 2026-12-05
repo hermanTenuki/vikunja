@@ -209,6 +209,7 @@ async function save() {
 			...props.modelValue,
 			id: props.modelValue.id!,
 			description: description.value,
+			previousDescription: props.modelValue.description ?? '',
 		})
 		emit('update:modelValue', updated)
 

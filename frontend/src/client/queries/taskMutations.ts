@@ -38,6 +38,7 @@ import {
 	taskQueryKeys,
 } from './taskCache'
 import {getCachedProject, projectKeys} from './projects'
+import {relateNewTaskLinks} from './linkedTaskRelations'
 import {invalidateAfterTrashChange} from './trash'
 import {colorFromHex} from '@/helpers/color/colorFromHex'
 import {getDefaultBucketId, moveTaskToBucket} from '@/helpers/task'
@@ -160,9 +161,11 @@ export function createTaskMutationOptions() {
 	})
 }
 
+type TaskUpdate = Task & Required<Pick<Task, 'id'>> & {previousDescription?: string}
+
 export function updateTaskMutationOptions(optimistic = false) {
 	return contextMutationOptions({
-		mutationFn: async (task: Task & Required<Pick<Task, 'id'>>) => (await patchTasksRead({
+		mutationFn: async (task: TaskUpdate) => (await patchTasksRead({
 			path: {task: task.id},
 			body: taskPatchBody(task),
 		})).data,
@@ -170,12 +173,17 @@ export function updateTaskMutationOptions(optimistic = false) {
 			queryKeys: ({id}, client) => taskQueryKeys(client, id),
 			update: (task, client) => replaceTaskEverywhere(client, task),
 		} : undefined,
-		onSuccess: (task, input, client) => {
+		onSuccess: async (task, input, client) => {
 			replaceTaskEverywhere(client, task)
 			// The server reopened a task that was sent as done: a repeat was completed.
 			if (input.done === true && task.done === false) resetBucketEnteredAt(client, input.id)
 			reconcileDoneBuckets(client, normalizeTask({...task, id: input.id}))
-			return refreshKanbanPositions(client, task.positions)
+			await Promise.all([
+				refreshKanbanPositions(client, task.positions),
+				input.previousDescription === undefined
+					? undefined
+					: relateNewTaskLinks(client, input.id, task.description ?? '', input.previousDescription),
+			])
 		},
 		onSettled: ({id}, client) => invalidateTaskMembership(client, id),
 	})

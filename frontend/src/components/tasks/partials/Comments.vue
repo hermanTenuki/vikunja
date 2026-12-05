@@ -285,7 +285,7 @@ const showDeleteModal = ref(false)
 const commentToDelete = ref<number | null>(null)
 
 const isCommentEdit = ref(false)
-const commentEdit = ref<CommentResponse | null>(null)
+const commentEdit = ref<(CommentResponse & {previousComment: string}) | null>(null)
 
 const newCommentText = ref('')
 
@@ -447,7 +447,11 @@ async function addComment() {
 
 function captureEditDraft(comment: CommentResponse) {
 	isCommentEdit.value = true
-	commentEdit.value = {...comment, comment: commentDrafts.value[comment.id] ?? comment.comment}
+	commentEdit.value = {
+		...comment,
+		comment: commentDrafts.value[comment.id] ?? comment.comment,
+		previousComment: comment.comment,
+	}
 }
 
 function changeComment(comment: CommentResponse, text: string) {
@@ -494,7 +498,12 @@ async function editComment(taskId: number) {
 	cancelPendingEdit()
 	saving.value = draft.id
 	try {
-		await updateMutation.mutateAsync({taskId, id: draft.id, comment: draft.comment})
+		await updateMutation.mutateAsync({
+			taskId,
+			id: draft.id,
+			comment: draft.comment,
+			previousComment: draft.previousComment,
+		})
 		if (props.taskId !== taskId) return
 		if (commentDrafts.value[draft.id] === draft.comment) delete commentDrafts.value[draft.id]
 		saved.value = draft.id
