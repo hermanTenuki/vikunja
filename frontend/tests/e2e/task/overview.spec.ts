@@ -179,6 +179,33 @@ test.describe('Home Page Task Overview', () => {
 		await expect(rows.first()).toHaveAttribute('data-is-overdue', 'true')
 	})
 
+	test('Should localize past and future due dates on the home page', async ({
+		authenticatedPage: page,
+		apiContext,
+		userToken,
+	}) => {
+		const [project] = await ProjectFactory.create()
+		await createDefaultViews(project.id)
+		const [overdue] = await TaskFactory.create(1, {
+			project_id: project.id,
+			due_date: inDays(-24),
+		})
+		const [future] = await TaskFactory.create(1, {
+			id: 2,
+			project_id: project.id,
+			due_date: inDays(2),
+		}, false)
+		await updateUserSettings(apiContext, userToken, {language: 'ru-RU'})
+
+		await page.goto('/')
+
+		const rows = page.locator(upcomingRows)
+		const overdueRow = rows.filter({hasText: overdue.title})
+		await expect(overdueRow).toHaveAttribute('data-is-overdue', 'true')
+		await expect(overdueRow.locator('.dueDate time')).toHaveText('Истекло 24 дня назад')
+		await expect(rows.filter({hasText: future.title}).locator('.dueDate time')).toHaveText('Истекает через 2 дня')
+	})
+
 	test('Should open a task created from the home page', async ({authenticatedPage: page, apiContext, userToken}) => {
 		const {project} = await seedTasks(1)
 		await updateUserSettings(apiContext, userToken, {

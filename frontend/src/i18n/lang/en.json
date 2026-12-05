@@ -1170,6 +1170,7 @@
       "belongsToProject": "This task belongs to project '{project}'",
       "back": "Back to project",
       "due": "Due {at}",
+      "duePast": "Was due {at}",
       "overdue": "Overdue",
       "closeTaskDetail": "Close task detail",
       "title": "Task detail",

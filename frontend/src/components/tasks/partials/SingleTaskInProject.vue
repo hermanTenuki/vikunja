@@ -113,7 +113,7 @@
 								class="is-italic"
 								:aria-expanded="isOpen ? 'true' : 'false'"
 							>
-								{{ $t('task.detail.due', {at: dueDateFormatted}) }}
+								{{ dueDateLabel }}
 							</time>
 						</BaseButton>
 					</template>
@@ -287,7 +287,7 @@ function getTaskById(taskId: number | undefined): ITask | undefined {
 	return props.allTasks.find(t => t.id === taskId)
 }
 
-const {t} = useI18n({useScope: 'global'})
+const {t, te} = useI18n({useScope: 'global'})
 
 const task = computed(() => props.theTask)
 
@@ -358,6 +358,11 @@ const isOverdue = computed(() => (
 	new Date(task.value.due_date ?? 0).getTime() > 0 &&
 	new Date(task.value.due_date ?? 0).getTime() <= now.value.getTime()
 ))
+
+const dueDateLabel = computed(() => {
+	const key = isOverdue.value && te('task.detail.duePast') ? 'task.detail.duePast' : 'task.detail.due'
+	return t(key, {at: dueDateFormatted.value})
+})
 
 const sleepDays = computed(() => taskSleepDays(task.value, now.value))
 const dueLevel = computed(() => taskDueLevel(task.value, now.value))
