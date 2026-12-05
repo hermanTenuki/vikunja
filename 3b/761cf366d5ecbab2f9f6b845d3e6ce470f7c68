@@ -1,0 +1,27 @@
+deploy/docker-compose.yml
+  s_fb1fbfacdf649a::t_b94fd0aafc7fdb 26
+  s_fb1fbfacdf649a::t_6e642d3063bbc4 1,6-21,27-36,40-41,53-55
+README.md
+  s_fb1fbfacdf649a::t_699bebf89b5cab 62,64,67-74,77,79,84-86,88,91,101-114,116-119
+  s_fb1fbfacdf649a::t_73058f3d66398d 33-35,40,42-49,92-93
+  s_fb1fbfacdf649a::t_39158d9d27767d 96-100,115
+  s_fb1fbfacdf649a::t_79c6dbd1f6233f 81,87,95
+  s_fb1fbfacdf649a::t_b94fd0aafc7fdb 41
+  s_fb1fbfacdf649a::t_fadf8157c7f504 94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3b761cf366d5ecbab2f9f6b845d3e6ce470f7c68",
+  "prompts": {},
+  "sessions": {
+    "s_fb1fbfacdf649a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24889-06ce-7b71-b856-02e2299e83aa",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
