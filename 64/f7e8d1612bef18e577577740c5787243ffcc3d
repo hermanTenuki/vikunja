@@ -1,0 +1,25 @@
+frontend/src/components/home/HomeAttentionCard.vue
+  s_4a887bf6905573::t_a3e74dd7f206eb 145
+  s_4a887bf6905573::t_36312e75953063 11,19,27,33,37-44,48,138,141-144,146-152,156
+frontend/tests/e2e/task/overview.spec.ts
+  s_4a887bf6905573::t_079d580bf3d6a1 182-206,208-212,269-272
+  s_4a887bf6905573::t_9a1c2783f1212b 273-275,288,304
+  s_4a887bf6905573::t_80c6e83dd611cb 7,51,61,75,78-83,168,173,175-181,215-218,220,226-233,239-240,245,247-268,276-287,289-303,305
+  s_4a887bf6905573::t_feb15b75386208 246
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "64f7e8d1612bef18e577577740c5787243ffcc3d",
+  "prompts": {},
+  "sessions": {
+    "s_4a887bf6905573": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24868-d7aa-7960-9244-5e21b6d55406",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
