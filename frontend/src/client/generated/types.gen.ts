@@ -9330,7 +9330,7 @@ export type TaskBucketUpdateData = {
     };
     query?: {
         /**
-         * For manual views of regular projects, place the moved task after the last task in the destination bucket with the same priority, or at the end if none match. The new position is returned in task.positions.
+         * For manual views of regular projects, place the moved task after the last task in the destination bucket with the same priority. If none match, place it before the first lower-priority task in the bucket's current order, or at the end if all priorities are higher. The new position is returned in task.positions.
          */
         place_by_priority?: boolean;
     };

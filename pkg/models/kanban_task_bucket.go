@@ -344,7 +344,7 @@ func (b *TaskBucket) Update(s *xorm.Session, a web.Auth) (err error) {
 }
 
 func placeTaskByBucketPriority(s *xorm.Session, a web.Auth, view *ProjectView, b *TaskBucket) (*TaskPosition, error) {
-	position, found, err := b.positionAfterLastMatchingPriority(s)
+	position, found, err := b.positionByPriority(s)
 	if err != nil {
 		return nil, err
 	}
@@ -358,7 +358,7 @@ func placeTaskByBucketPriority(s *xorm.Session, a web.Auth, view *ProjectView, b
 			return nil, fmt.Errorf("rebalance positions in view %d for bucket move: %w", view.ID, err)
 		}
 		tp.Rebalanced = true
-		position, found, err = b.positionAfterLastMatchingPriority(s)
+		position, found, err = b.positionByPriority(s)
 		if err != nil {
 			return nil, err
 		}
@@ -373,7 +373,7 @@ func placeTaskByBucketPriority(s *xorm.Session, a web.Auth, view *ProjectView, b
 	return tp, nil
 }
 
-func (b *TaskBucket) positionAfterLastMatchingPriority(s *xorm.Session) (position float64, found bool, err error) {
+func (b *TaskBucket) positionByPriority(s *xorm.Session) (position float64, found bool, err error) {
 	var cards []struct {
 		Priority int64
 		Position *float64
@@ -394,22 +394,34 @@ func (b *TaskBucket) positionAfterLastMatchingPriority(s *xorm.Session) (positio
 	if len(cards) == 0 {
 		return calculateDefaultPosition(b.TaskID, 0), true, nil
 	}
-	last := len(cards) - 1
-	for i := last; i >= 0; i-- {
+	// Search from the end so the last match takes precedence over any lower-priority card.
+	insertAt := len(cards)
+	for i := len(cards) - 1; i >= 0; i-- {
 		if cards[i].Priority == b.Task.Priority {
-			last = i
+			insertAt = i + 1
 			break
 		}
+		if cards[i].Priority < b.Task.Priority {
+			insertAt = i
+		}
 	}
-	left := cards[last].Position
+	if insertAt == 0 {
+		first := cards[0].Position
+		if first == nil {
+			return 0, false, nil
+		}
+		position = *first / 2
+		return position, position >= MinPositionSpacing && *first-position >= MinPositionSpacing, nil
+	}
+	left := cards[insertAt-1].Position
 	if left == nil {
 		return 0, false, nil
 	}
-	if last == len(cards)-1 {
+	if insertAt == len(cards) {
 		position = *left + calculateDefaultPosition(1, 0)
 		return position, position >= MinPositionSpacing && position > *left, nil
 	}
-	right := cards[last+1].Position
+	right := cards[insertAt].Position
 	if right == nil {
 		return 0, false, nil
 	}

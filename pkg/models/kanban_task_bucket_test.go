@@ -18,6 +18,7 @@ package models
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -588,38 +589,113 @@ func TestTaskBucket_PlaceByPriority(t *testing.T) {
 	const viewID = 4
 	const targetBucket = 2
 	u := &user.User{ID: 1}
+	targetTasks := []int64{
+		3,
+		4,
+		5,
+		9,
+	}
+	mixedPriorities := [4]int64{
+		4,
+		1,
+		4,
+		2,
+	}
+	spacedRanks := [4]float64{
+		100,
+		250,
+		300,
+		500,
+	}
 
 	for _, tt := range []struct {
-		name       string
-		priority   int64
-		lastRank   float64
-		rebalanced bool
-		want       []int64
+		name             string
+		priority         int64
+		targetPriorities [4]int64
+		targetRanks      [4]float64
+		completesTask    bool
+		rebalanced       bool
+		wantIndex        int
 	}{
 		{
-			name:     "after the last matching priority among mixed priorities",
+			name:             "after the last matching priority among mixed priorities",
+			priority:         4,
+			targetPriorities: mixedPriorities,
+			targetRanks:      spacedRanks,
+			wantIndex:        3,
+		},
+		{
+			name:     "between higher and lower priorities when moving into the done bucket",
 			priority: 4,
-			lastRank: 500,
-			want:     []int64{3, 4, 5, 1, 9},
+			targetPriorities: [4]int64{
+				5,
+				3,
+				2,
+				0,
+			},
+			targetRanks:   spacedRanks,
+			completesTask: true,
+			wantIndex:     1,
 		},
 		{
-			name:     "at the end without a matching priority",
-			priority: 3,
-			lastRank: 500,
-			want:     []int64{3, 4, 5, 9, 1},
+			name:             "at the end with an unset priority and no matching card",
+			targetPriorities: mixedPriorities,
+			targetRanks:      spacedRanks,
+			wantIndex:        4,
 		},
 		{
-			name:       "between tied ranks after rebalancing",
-			priority:   4,
-			lastRank:   300,
+			name: "after the last card with an unset priority",
+			targetPriorities: [4]int64{
+				0,
+				1,
+				0,
+				2,
+			},
+			targetRanks: spacedRanks,
+			wantIndex:   3,
+		},
+		{
+			name:             "at the beginning after rebalancing a small first rank",
+			priority:         5,
+			targetPriorities: mixedPriorities,
+			targetRanks: [4]float64{
+				MinPositionSpacing,
+				250,
+				300,
+				500,
+			},
 			rebalanced: true,
-			want:       []int64{3, 4, 5, 1, 9},
 		},
 		{
-			name:       "before a previously unpositioned card",
-			priority:   4,
+			name:             "at the beginning after rebalancing missing ranks",
+			priority:         5,
+			targetPriorities: mixedPriorities,
+			rebalanced:       true,
+		},
+		{
+			name:             "between tied ranks after rebalancing",
+			priority:         4,
+			targetPriorities: mixedPriorities,
+			targetRanks: [4]float64{
+				100,
+				250,
+				300,
+				300,
+			},
 			rebalanced: true,
-			want:       []int64{3, 4, 5, 1, 9},
+			wantIndex:  3,
+		},
+		{
+			name:             "before a previously unpositioned card",
+			priority:         4,
+			targetPriorities: mixedPriorities,
+			targetRanks: [4]float64{
+				100,
+				250,
+				300,
+			},
+			rebalanced: true,
+			wantIndex:  3,
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -632,24 +708,25 @@ func TestTaskBucket_PlaceByPriority(t *testing.T) {
 			_, err = s.Where("task_id = ? AND project_view_id = ?", 9, viewID).
 				Cols("bucket_id").Update(&TaskBucket{BucketID: targetBucket})
 			require.NoError(t, err)
-			for _, card := range []struct {
-				id       int64
-				priority int64
-				position float64
-			}{
-				{1, tt.priority, 75},
-				{3, 4, 100},
-				{4, 1, 250},
-				{5, 4, 300},
-				{9, 2, tt.lastRank},
-			} {
-				_, err = s.ID(card.id).Cols("priority").Update(&Task{Priority: card.priority})
+			if tt.completesTask {
+				_, err = s.ID(viewID).Cols("done_bucket_id").Update(&ProjectView{DoneBucketID: targetBucket})
 				require.NoError(t, err)
-				if card.position != 0 {
+			}
+			_, err = s.ID(1).Cols("priority").Update(&Task{Priority: tt.priority})
+			require.NoError(t, err)
+			require.NoError(t, upsertTaskPosition(s, &TaskPosition{
+				TaskID:        1,
+				ProjectViewID: viewID,
+				Position:      75,
+			}))
+			for i, id := range targetTasks {
+				_, err = s.ID(id).Cols("priority").Update(&Task{Priority: tt.targetPriorities[i]})
+				require.NoError(t, err)
+				if tt.targetRanks[i] != 0 {
 					require.NoError(t, upsertTaskPosition(s, &TaskPosition{
-						TaskID:        card.id,
+						TaskID:        id,
 						ProjectViewID: viewID,
-						Position:      card.position,
+						Position:      tt.targetRanks[i],
 					}))
 				}
 			}
@@ -662,6 +739,8 @@ func TestTaskBucket_PlaceByPriority(t *testing.T) {
 				PlaceByPriority: true,
 			}
 			require.NoError(t, move.Update(s, u))
+			require.NotNil(t, move.Task)
+			assert.Equal(t, tt.completesTask, move.Task.Done)
 			require.Len(t, move.Task.Positions, 1)
 			placement := move.Task.Positions[0]
 			assert.Equal(t, int64(viewID), placement.ProjectViewID)
@@ -689,10 +768,11 @@ func TestTaskBucket_PlaceByPriority(t *testing.T) {
 					got = append(got, task.ID)
 					if task.ID == 1 {
 						assert.InDelta(t, placement.Position, task.Position, MinPositionSpacing/100)
+						assert.Equal(t, tt.completesTask, task.Done)
 					}
 				}
 			}
-			assert.Equal(t, tt.want, got)
+			assert.Equal(t, slices.Insert(slices.Clone(targetTasks), tt.wantIndex, 1), got)
 		})
 	}
 }

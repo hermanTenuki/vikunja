@@ -65,16 +65,34 @@ test.describe('Task Bucket Select', () => {
 		await expect(page.locator('.task-view .subtitle')).toContainText(buckets[1].title)
 	})
 
-	for (const {priority, order, scenario} of [
-		{priority: 3, order: [2, 3, 4, 1, 5], scenario: 'after the last task with the same priority'},
-		{priority: 5, order: [2, 3, 4, 5, 1], scenario: 'at the end when no priorities match'},
+	for (const {priorities, order, scenario} of [
+		{
+			priorities: [3, 3, 2, 3, 4],
+			order: [2, 3, 4, 1, 5],
+			scenario: 'after the last task with the same priority',
+		},
+		{
+			priorities: [4, 3, 5, 2, 1],
+			order: [1, 2, 3, 4, 5],
+			scenario: 'before the first lower priority in a manually ordered column',
+		},
+		{
+			priorities: [4, 5, 3, 2, 1],
+			order: [2, 1, 3, 4, 5],
+			scenario: 'between a blocker and a medium priority task',
+		},
+		{
+			priorities: [0, 5, 3, 2, 1],
+			order: [2, 3, 4, 5, 1],
+			scenario: 'at the end when its priority is unset and all existing tasks have a priority',
+		},
 	]) {
 		test(`Places a moved task ${scenario} and keeps the order after reload`, async ({authenticatedPage: page}) => {
 			const {project, view, buckets} = await createKanbanTaskInBucket()
 			const tasks = await TaskFactory.create(5, {
 				project_id: project.id,
 				title: (i: number) => `Ordered card ${i}`,
-				priority: (i: number) => [priority, 3, 2, 3, 4][i - 1],
+				priority: (i: number) => priorities[i - 1],
 			})
 			await TaskBucketFactory.create(tasks.length, {
 				task_id: (i: number) => tasks[i - 1].id,
@@ -104,12 +122,63 @@ test.describe('Task Bucket Select', () => {
 		})
 	}
 
+	test('Places a moved task before a lower priority task beyond the loaded page', async ({authenticatedPage: page}) => {
+		const {project, view, buckets} = await createKanbanTaskInBucket()
+		const tasks = await TaskFactory.create(28, {
+			project_id: project.id,
+			title: (i: number) => `Paginated card ${i}`,
+			priority: (i: number) => {
+				if (i === 1) return 4
+				if (i <= 26) return 5
+				return i === 27 ? 3 : 1
+			},
+		})
+		await TaskBucketFactory.create(tasks.length, {
+			task_id: (i: number) => tasks[i - 1].id,
+			bucket_id: (i: number) => buckets[i === 1 ? 0 : 1].id,
+			project_view_id: view.id,
+		})
+		await TaskPositionFactory.create(tasks.length, {
+			task_id: (i: number) => tasks[i - 1].id,
+			project_view_id: view.id,
+			position: (i: number) => i * 100,
+		})
+		const boardUrl = `/projects/${project.id}/${view.id}`
+		const targetList = page.locator(`.kanban .bucket[data-bucket-id="${buckets[1].id}"] .tasks`)
+		const targetCards = targetList.locator('.kanban-card__title-link')
+		const firstPageTitles = tasks.slice(1, 26).map(task => task.title)
+		await page.goto(boardUrl)
+		await expect(targetCards).toHaveText(firstPageTitles)
+
+		await page.locator('.kanban').getByRole('link', {
+			name: tasks[0].title,
+			exact: true,
+		}).click()
+		await page.locator('.task-view .subtitle .bucket-name').click()
+		await page.locator('.task-view .subtitle .dropdown-item').filter({hasText: buckets[1].title}).click()
+		await expect(page.locator('.global-notification')).toContainText('Success')
+		await page.keyboard.press('Escape')
+		await expect(page).toHaveURL(new RegExp(`${boardUrl}$`))
+
+		await page.reload()
+		await expect(targetCards).toHaveText(firstPageTitles)
+		await targetList.evaluate(el => {
+			el.scrollTop = el.scrollHeight
+		})
+		await expect(targetCards).toHaveText([
+			...firstPageTitles,
+			tasks[0].title,
+			tasks[26].title,
+			tasks[27].title,
+		])
+	})
+
 	test('Uses the refreshed neighbours in the next drag after positions are rebalanced', async ({authenticatedPage: page}) => {
 		const {project, view, buckets} = await createKanbanTaskInBucket()
 		const tasks = await TaskFactory.create(5, {
 			project_id: project.id,
 			title: (i: number) => `Rebalance card ${i}`,
-			priority: (i: number) => [3, 1, 3, 2, 4][i - 1],
+			priority: (i: number) => [4, 1, 5, 2, 5][i - 1],
 		})
 		await TaskBucketFactory.create(tasks.length, {
 			task_id: (i: number) => tasks[i - 1].id,
