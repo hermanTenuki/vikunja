@@ -49,10 +49,11 @@ func RegisterTaskBucketRoutes(api huma.API) {
 func init() { AddRouteRegistrar(RegisterTaskBucketRoutes) }
 
 func taskBucketUpdate(ctx context.Context, in *struct {
-	ProjectID int64 `path:"project"`
-	ViewID    int64 `path:"view"`
-	BucketID  int64 `path:"bucket"`
-	Body      models.TaskBucket
+	ProjectID       int64 `path:"project"`
+	ViewID          int64 `path:"view"`
+	BucketID        int64 `path:"bucket"`
+	PlaceByPriority bool  `query:"place_by_priority" doc:"For manual views of regular projects, place the moved task after the last task in the destination bucket with the same priority, or at the end if none match. The new position is returned in task.positions."`
+	Body            models.TaskBucket
 }) (*singleBody[models.TaskBucket], error) {
 	a, err := authFromCtx(ctx)
 	if err != nil {
@@ -62,6 +63,7 @@ func taskBucketUpdate(ctx context.Context, in *struct {
 	tb.ProjectID = in.ProjectID  // URL wins over body
 	tb.ProjectViewID = in.ViewID // URL wins over body
 	tb.BucketID = in.BucketID    // URL wins over body
+	tb.PlaceByPriority = in.PlaceByPriority
 	if err := handler.DoUpdate(ctx, tb, a); err != nil {
 		return nil, translateDomainError(err)
 	}

@@ -17,6 +17,7 @@
 package webtests
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"testing"
@@ -48,6 +49,26 @@ func TestTaskBucketV2(t *testing.T) {
 		db.AssertExists(t, "task_buckets", map[string]interface{}{
 			"task_id":   3,
 			"bucket_id": 1,
+		}, false)
+	})
+
+	t.Run("places the moved task by priority when requested", func(t *testing.T) {
+		e, err := setupTestEnv()
+		require.NoError(t, err)
+		token := humaTokenFor(t, &testuser1)
+
+		rec := humaRequest(t, e, http.MethodPut, fmt.Sprintf(path, 1)+"?place_by_priority=true", `{"task_id":3}`, token, "")
+		require.Equal(t, http.StatusOK, rec.Code, "body: %s", rec.Body.String())
+		var moved models.TaskBucket
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &moved))
+		require.NotNil(t, moved.Task)
+		require.Len(t, moved.Task.Positions, 1)
+		placement := moved.Task.Positions[0]
+		assert.Equal(t, int64(4), placement.ProjectViewID)
+		db.AssertExists(t, "task_positions", map[string]interface{}{
+			"task_id":         3,
+			"project_view_id": 4,
+			"position":        placement.Position,
 		}, false)
 	})
 
@@ -123,7 +144,7 @@ func TestTaskBucketV2(t *testing.T) {
 		// the URL bucket (GHSA-5pg6-m483-7vrg).
 		token := humaTokenFor(t, &testuser1)
 
-		rec := humaRequest(t, e, http.MethodPut, fmt.Sprintf(path, 3), `{"task_id":34}`, token, "")
+		rec := humaRequest(t, e, http.MethodPut, fmt.Sprintf(path, 3)+"?place_by_priority=true", `{"task_id":34}`, token, "")
 		require.Equal(t, http.StatusForbidden, rec.Code, "body: %s", rec.Body.String())
 
 		db.AssertMissing(t, "task_buckets", map[string]interface{}{

@@ -4,6 +4,7 @@ import {ProjectFactory} from '../../factories/project'
 import {TaskFactory} from '../../factories/task'
 import {ProjectViewFactory} from '../../factories/project_view'
 import {TaskBucketFactory} from '../../factories/task_buckets'
+import {TaskPositionFactory} from '../../factories/task_positions'
 import {TaskRelationFactory} from '../../factories/task_relation'
 import {TaskAssigneeFactory} from '../../factories/task_assignee'
 import {UserFactory} from '../../factories/user'
@@ -62,6 +63,95 @@ test.describe('Task Bucket Select', () => {
 
 		await expect(page.locator('.global-notification')).toContainText('Success')
 		await expect(page.locator('.task-view .subtitle')).toContainText(buckets[1].title)
+	})
+
+	for (const {priority, order, scenario} of [
+		{priority: 3, order: [2, 3, 4, 1, 5], scenario: 'after the last task with the same priority'},
+		{priority: 5, order: [2, 3, 4, 5, 1], scenario: 'at the end when no priorities match'},
+	]) {
+		test(`Places a moved task ${scenario} and keeps the order after reload`, async ({authenticatedPage: page}) => {
+			const {project, view, buckets} = await createKanbanTaskInBucket()
+			const tasks = await TaskFactory.create(5, {
+				project_id: project.id,
+				title: (i: number) => `Ordered card ${i}`,
+				priority: (i: number) => [priority, 3, 2, 3, 4][i - 1],
+			})
+			await TaskBucketFactory.create(tasks.length, {
+				task_id: (i: number) => tasks[i - 1].id,
+				bucket_id: (i: number) => buckets[i === 1 ? 0 : 1].id,
+				project_view_id: view.id,
+			})
+			await TaskPositionFactory.create(tasks.length, {
+				task_id: (i: number) => tasks[i - 1].id,
+				project_view_id: view.id,
+				position: (i: number) => [100, 250, 335, 475, 640][i - 1],
+			})
+			const boardUrl = `/projects/${project.id}/${view.id}`
+			await page.goto(boardUrl)
+			const targetCards = page.locator(`.kanban .bucket[data-bucket-id="${buckets[1].id}"] .kanban-card__title-link`)
+			await expect(targetCards).toHaveText(tasks.slice(1).map(task => task.title))
+			await page.locator('.kanban .task').filter({hasText: tasks[0].title}).click()
+			await page.locator('.task-view .subtitle .bucket-name').click()
+			await page.locator('.task-view .subtitle .dropdown-item').filter({hasText: buckets[1].title}).click()
+			await expect(page.locator('.global-notification')).toContainText('Success')
+			await page.keyboard.press('Escape')
+			await expect(page).toHaveURL(new RegExp(`${boardUrl}$`))
+
+			const expected = order.map(i => tasks[i - 1].title)
+			await expect(targetCards).toHaveText(expected)
+			await page.reload()
+			await expect(targetCards).toHaveText(expected)
+		})
+	}
+
+	test('Uses the refreshed neighbours in the next drag after positions are rebalanced', async ({authenticatedPage: page}) => {
+		const {project, view, buckets} = await createKanbanTaskInBucket()
+		const tasks = await TaskFactory.create(5, {
+			project_id: project.id,
+			title: (i: number) => `Rebalance card ${i}`,
+			priority: (i: number) => [3, 1, 3, 2, 4][i - 1],
+		})
+		await TaskBucketFactory.create(tasks.length, {
+			task_id: (i: number) => tasks[i - 1].id,
+			bucket_id: (i: number) => buckets[i <= 2 ? 0 : 1].id,
+			project_view_id: view.id,
+		})
+		await TaskPositionFactory.create(tasks.length, {
+			task_id: (i: number) => tasks[i - 1].id,
+			project_view_id: view.id,
+			position: (i: number) => [100, 175, 250, 250.01, 480][i - 1],
+		})
+		const boardUrl = `/projects/${project.id}/${view.id}`
+		await page.goto(boardUrl)
+		const source = page.locator(`.kanban .bucket[data-bucket-id="${buckets[0].id}"]`)
+		const target = page.locator(`.kanban .bucket[data-bucket-id="${buckets[1].id}"]`)
+		const targetTitles = target.locator('.kanban-card__title-link')
+		await source.locator('.task').filter({hasText: tasks[0].title}).click()
+		await page.locator('.task-view .subtitle .bucket-name').click()
+		const move = page.waitForResponse(response =>
+			new URL(response.url()).pathname.endsWith(`/buckets/${buckets[1].id}/tasks`)
+			&& response.request().method() === 'PUT',
+		)
+		await page.locator('.task-view .subtitle .dropdown-item').filter({hasText: buckets[1].title}).click()
+		const moved = await move
+		expect(moved.ok()).toBe(true)
+		expect((await moved.json()).task.positions).toContainEqual(expect.objectContaining({rebalanced: true}))
+		await expect(page.locator('.global-notification')).toContainText('Success')
+		await page.keyboard.press('Escape')
+		await expect(page).toHaveURL(new RegExp(`${boardUrl}$`))
+		await expect(targetTitles).toHaveText([2, 0, 3, 4].map(i => tasks[i].title))
+
+		const drag = page.waitForResponse(response =>
+			new URL(response.url()).pathname.endsWith(`/tasks/${tasks[1].id}/position`)
+			&& response.request().method() === 'PUT',
+		)
+		await source.locator('.task').filter({hasText: tasks[1].title})
+			.dragTo(target.locator('.task').filter({hasText: tasks[4].title}), {targetPosition: {x: 20, y: 4}})
+		expect((await drag).ok()).toBe(true)
+		const expected = [2, 0, 3, 1, 4].map(i => tasks[i].title)
+		await expect(targetTitles).toHaveText(expected)
+		await page.reload()
+		await expect(targetTitles).toHaveText(expected)
 	})
 
 	test('Does not show the bucket selector when project has no kanban view', async ({authenticatedPage: page}) => {

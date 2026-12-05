@@ -2603,7 +2603,7 @@ export type TaskPosition = {
      */
     project_view_id?: number;
     /**
-     * Whether completing the task recalculated positions throughout this view.
+     * Whether this update recalculated positions that may affect other tasks in this view.
      */
     readonly rebalanced?: boolean;
     /**
@@ -9328,7 +9328,12 @@ export type TaskBucketUpdateData = {
         view: number;
         bucket: number;
     };
-    query?: never;
+    query?: {
+        /**
+         * For manual views of regular projects, place the moved task after the last task in the destination bucket with the same priority, or at the end if none match. The new position is returned in task.positions.
+         */
+        place_by_priority?: boolean;
+    };
     url: '/projects/{project}/views/{view}/buckets/{bucket}/tasks';
 };
 

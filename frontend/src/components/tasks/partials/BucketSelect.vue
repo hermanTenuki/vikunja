@@ -124,6 +124,7 @@ async function changeBucket(bucket: IBucket) {
 		view: kanbanView.value.id!,
 		bucket: bucket.id!,
 		task: props.task,
+		placeByPriority: true,
 	})
 
 	success({message: t('task.detail.bucketChangedSuccess')})

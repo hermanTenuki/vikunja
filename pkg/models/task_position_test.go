@@ -341,6 +341,7 @@ func TestUpdateTaskPositionWithConflictResolution(t *testing.T) {
 
 		err = updateTaskPosition(s, nil, tp)
 		require.NoError(t, err)
+		assert.True(t, tp.Rebalanced)
 
 		// Verify both tasks now have unique positions
 		var pos1, pos2 TaskPosition
@@ -378,6 +379,7 @@ func TestUpdateTaskPositionWithConflictResolution(t *testing.T) {
 
 		err = updateTaskPosition(s, nil, tp)
 		require.NoError(t, err)
+		assert.True(t, tp.Rebalanced)
 
 		var positions []*TaskPosition
 		err = s.Where("project_view_id = ?", 93).OrderBy("position ASC").Find(&positions)

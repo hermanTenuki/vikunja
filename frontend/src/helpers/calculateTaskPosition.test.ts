@@ -18,6 +18,10 @@ describe('calculateItemPosition', () => {
 		expect(result).toBe(50)
 	})
 
+	it.each([0, -1])('should sort before a first task with position %s', position => {
+		expect(calculateItemPosition(null, position)).toBeLessThan(position)
+	})
+
 	it('should calculate the task position for the last task', () => {
 		const result = calculateItemPosition(10, null)
 		expect(result).toBe(65546)

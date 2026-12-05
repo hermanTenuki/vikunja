@@ -1,8 +1,8 @@
 import {useMutation} from '@tanstack/vue-query'
-import {bucketsCreate, bucketsUpdate, bucketsDelete, projectViewTasksList, type Bucket} from '@/client/generated'
+import {bucketsCreate, bucketsUpdate, bucketsDelete, type Bucket} from '@/client/generated'
 import {contextMutationOptions} from './contextMutation'
-import {BUCKET_TASK_PARAMS, bucketKeys, kanbanKeys, normalizeBucket, type BoardData} from './kanban'
-import {normalizeTask, type TaskFilterParams} from './tasks'
+import {appendBucketTasks, bucketKeys, fetchBucketPage, kanbanKeys, normalizeBucket, type BoardData} from './kanban'
+import type {TaskFilterParams} from './tasks'
 import {invalidateTaskMembership} from './taskCache'
 import {projectKeys} from './projects'
 
@@ -102,38 +102,28 @@ export function loadBucketPageMutationOptions() {
 			params: TaskFilterParams,
 			bucket: number,
 			page: number,
-		}) => (await projectViewTasksList({
-			path: {project, view},
-			query: {
-				...params,
-				...BUCKET_TASK_PARAMS,
-				page,
-				sort_by: ['position'],
-				order_by: ['asc'],
-				filter: `${params.filter ? `(${params.filter}) && ` : ''}bucket_id = ${bucket}`,
-			},
-		})).data,
-		onSuccess: (data, {project, view, params, bucket, page}, client) => client.setQueryData<BoardData>(
-			kanbanKeys.board(project, view, params),
-			current => {
-				if (!current || (current.pages[bucket] ?? 1) !== page - 1) return current
+		}, {client}) => {
+			const key = kanbanKeys.board(project, view, params)
+			const previous = client.getQueryData<BoardData>(key)?.buckets.find(item => item.id === bucket)
+			const tasks = await fetchBucketPage({project, view}, params, bucket, page)
+			return {previous, tasks}
+		},
+		onSuccess: ({previous, tasks}, {project, view, params, bucket, page}, client) => {
+			const key = kanbanKeys.board(project, view, params)
+			// A concurrent board refresh reloads the prefix with a single set of positions.
+			if (client.getQueryState(key)?.fetchStatus === 'fetching') return
+			client.setQueryData<BoardData>(key, current => {
+				if (!current || !previous || (current.pages[bucket] ?? 1) !== page - 1
+					|| !current.buckets.includes(previous)) return undefined
 				return {
 					...current,
-					buckets: current.buckets.map(item => item.id === bucket
-						? {
-							...item,
-							tasks: [
-								...item.tasks,
-								...(data.items ?? [])
-									.map(normalizeTask)
-									.filter(task => !item.tasks.some(old => old.id === task.id)),
-							],
-						}
+					buckets: current.buckets.map(item => item === previous
+						? appendBucketTasks(item, tasks)
 						: item),
 					pages: {...current.pages, [bucket]: page},
 				}
-			},
-		),
+			})
+		},
 	})
 }
 

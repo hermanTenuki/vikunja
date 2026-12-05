@@ -27,7 +27,7 @@ import {
 import {assertClientRequestContext, captureClientRequestContext} from '@/client/requestContext'
 import {contextMutationOptions} from './contextMutation'
 import {normalizeTask, taskKeys, type PaginatedTaskResponse, type TaskResponse} from './tasks'
-import {bucketKeys, kanbanKeys, normalizeBucket, type BoardData} from './kanban'
+import {bucketKeys, kanbanKeys, normalizeBucket, refreshKanbanPositions, type BoardData} from './kanban'
 import {
 	insertTaskIntoBoards,
 	invalidateTaskMembership,
@@ -86,16 +86,16 @@ function taskPatchBody(task: Task): JsonPatchOp[] {
 	return Object.entries(taskWriteBody(task)).map(([field, value]) => ({op: 'add', path: `/${field}`, value}))
 }
 
-function reconcileDoneBuckets(client: QueryClient, task: TaskResponse, onlyPositioned = false) {
+function reconcileDoneBuckets(client: QueryClient, task: TaskResponse, movedView?: number) {
 	const handled = new Set<number>()
 	for (const [key, board] of client.getQueriesData<BoardData>({queryKey: kanbanKeys.all})) {
 		const project = kanbanKeys.projectOf(key)
 		const viewId = kanbanKeys.viewOf(key)
-		if (!board || project === undefined || viewId === undefined) continue
+		if (!board || project === undefined || viewId === undefined || viewId === movedView) continue
 		const view = getCachedProject(project, client)?.views?.find(item => item.id === viewId)
 		if (!view?.done_bucket_id) continue
 		const placement = task.positions?.find(item => item.project_view_id === viewId)
-		if (onlyPositioned && placement?.position === undefined) continue
+		if (movedView !== undefined && placement?.position === undefined) continue
 		const source = board.buckets.find(bucket => bucket.tasks.some(item => item.id === task.id))
 		if (!source) continue
 		handled.add(viewId)
@@ -110,7 +110,7 @@ function reconcileDoneBuckets(client: QueryClient, task: TaskResponse, onlyPosit
 		client.setQueryData(key, {...board, buckets: buckets.map(normalizeBucket)})
 		if (target !== source.id) reconcileTaskBuckets(client, {project, view: viewId, bucket: target, task: task.id})
 	}
-	if (!onlyPositioned) reconcileDoneBucketsWithoutBoard(client, task, handled)
+	if (movedView === undefined) reconcileDoneBucketsWithoutBoard(client, task, handled)
 }
 
 // Without a board holding the card, the detail's own buckets array is the only record of where it sits.
@@ -175,6 +175,7 @@ export function updateTaskMutationOptions(optimistic = false) {
 			// The server reopened a task that was sent as done: a repeat was completed.
 			if (input.done === true && task.done === false) resetBucketEnteredAt(client, input.id)
 			reconcileDoneBuckets(client, normalizeTask({...task, id: input.id}))
+			return refreshKanbanPositions(client, task.positions)
 		},
 		onSettled: ({id}, client) => invalidateTaskMembership(client, id),
 	})
@@ -356,6 +357,7 @@ export function updateTaskPositionMutationOptions() {
 						: items,
 				})
 			}
+			if (data.rebalanced) return refreshKanbanPositions(client, [data])
 			for (const [key, board] of client.getQueriesData<BoardData>({queryKey: kanbanKeys.all})) {
 				if (board && kanbanKeys.viewOf(key) === project_view_id) client.setQueryData(key, {
 					...board,
@@ -397,29 +399,37 @@ function reconcileTaskBuckets(
 
 export function moveTaskMutationOptions() {
 	return contextMutationOptions({
-		mutationFn: async ({project, view, bucket, task}: {
+		mutationFn: async ({project, view, bucket, task, placeByPriority}: {
 			project: number,
 			view: number,
 			bucket: number,
 			task: Task,
-		}) => (await taskBucketUpdate({path: {project, view, bucket}, body: {task_id: task.id}})).data,
+			placeByPriority?: boolean,
+		}) => (await taskBucketUpdate({
+			path: {project, view, bucket},
+			...(placeByPriority ? {query: {place_by_priority: true}} : {}),
+			body: {task_id: task.id},
+		})).data,
 		optimistic: {
-			queryKeys: ({project, view}) => [kanbanKeys.view(project, view)],
-			update: ({project, view, bucket, task}, client) => client.setQueriesData<BoardData>(
-				{queryKey: kanbanKeys.view(project, view)},
-				current => current ? {
-					...current,
-					buckets: moveTaskToBucket(current.buckets, task, bucket).map(normalizeBucket),
-				} : current,
-			),
+			queryKeys: ({project, view, placeByPriority}) => placeByPriority ? [] : [kanbanKeys.view(project, view)],
+			update: ({project, view, bucket, task, placeByPriority}, client) => {
+				if (placeByPriority) return
+				client.setQueriesData<BoardData>(
+					{queryKey: kanbanKeys.view(project, view)},
+					current => current ? {
+						...current,
+						buckets: moveTaskToBucket(current.buckets, task, bucket).map(normalizeBucket),
+					} : current,
+				)
+			},
 		},
-		onSuccess: (data, {project, view, bucket, task}, client) => {
+		onSuccess: (data, {project, view, bucket, task, placeByPriority}, client) => {
 			const target = data.bucket_id ?? bucket
 			if (data.task) {
 				replaceTaskEverywhere(client, data.task)
-				if (data.task.positions?.length) reconcileDoneBuckets(client, normalizeTask(data.task), true)
+				if (data.task.positions?.length) reconcileDoneBuckets(client, normalizeTask(data.task), view)
 			}
-			client.setQueriesData<BoardData>(
+			if (!placeByPriority) client.setQueriesData<BoardData>(
 				{queryKey: kanbanKeys.view(project, view)},
 				current => current ? {
 					...current,
@@ -428,6 +438,7 @@ export function moveTaskMutationOptions() {
 			)
 			const id = data.task?.id ?? task.id
 			if (id !== undefined) reconcileTaskBuckets(client, {project, view, bucket: target, task: id})
+			return refreshKanbanPositions(client, data.task?.positions, placeByPriority && data.task ? view : undefined)
 		},
 		onSettled: ({task}, client) => invalidateTaskMembership(client, task.id),
 	})

@@ -17,8 +17,8 @@ export const calculateItemPosition = (
 			return 0
 		}
 
-		// If there is no task before it, place it at half the position of the task after
-		return positionAfter / 2
+		// A zero or negative rank needs a strictly smaller value before the server rebalances.
+		return positionAfter > 0 ? positionAfter / 2 : positionAfter - MIN_POSITION_SPACING
 	}
 
 	// If there is no task after it, we just add 2^16 to the last position to have enough room in the future

@@ -242,7 +242,7 @@
 									:delay="isTouchDevice ? 300 : 1000"
 									:model-value="bucket.tasks"
 									:group="{name: 'tasks', put: shouldAcceptDrop(bucket) && !dragBucket}"
-									:disabled="!canWrite"
+									:disabled="!canDragTasks"
 									:data-bucket-index="bucketIndex"
 									tag="ul"
 									:item-key="(task: TaskResponse) => `bucket${bucket.id}-task${task.id}`"
@@ -550,6 +550,12 @@ function updateBucket(patch: BucketPatch, mutation = updateBucketMutation) {
 const initialLoading = board.isLoading
 const projectIdWithFallback = computed<number>(() => project.value?.id || projectId.value)
 
+const canDragTasks = computed(() => canWrite.value
+	&& !board.isFetching.value
+	&& !board.isRefetchError.value
+	&& !positionMutation.isPending.value
+	&& !moveMutation.isPending.value)
+
 const taskLoading = computed(() => quickAddLoading.value || positionMutation.isPending.value)
 const showInitialLoading = useDelayedLoading(initialLoading)
 const showTaskLoading = useDelayedLoading(() => initialLoading.value || taskLoading.value)
@@ -582,7 +588,7 @@ function handleTaskContainerScroll(id: number, el: HTMLElement) {
 
 	// Mid-drag the copy in `buckets` is one task short, which would look like a missing page.
 	const bucket = board.data.value?.buckets.find(item => item.id === id)
-	if (bucketPageMutation.isPending.value || !bucket || !bucketHasMore(bucket)) return
+	if (board.isFetching.value || bucketPageMutation.isPending.value || !bucket || !bucketHasMore(bucket)) return
 	bucketPageMutation.mutate({
 		project: projectId.value,
 		view: props.viewId,
@@ -627,16 +633,6 @@ async function updateTaskPosition(e: SortableEvent & {originalEvent?: MouseEvent
 			project_view_id: view,
 			position: calculateItemPosition(before?.position ?? null, after?.position ?? null),
 		})
-
-		// Dropping at the top gives position 0, which the next task may already have.
-		if (index === 0 && after?.position === 0) {
-			const afterAfter = bucket.tasks[index + 2]
-			await positionMutation.mutateAsync({
-				taskId: after.id,
-				project_view_id: view,
-				position: calculateItemPosition(0, afterAfter?.position ?? null),
-			})
-		}
 	} catch { return } finally {
 		board.endDrag()
 	}

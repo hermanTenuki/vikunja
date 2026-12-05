@@ -1,5 +1,12 @@
-import {queryOptions, type QueryKey} from '@tanstack/vue-query'
-import {bucketsList, projectViewBucketsTasksList, type Bucket} from '@/client/generated'
+import {queryOptions, type QueryClient, type QueryKey} from '@tanstack/vue-query'
+import {
+	bucketsList,
+	projectViewBucketsTasksList,
+	projectViewTasksList,
+	type Bucket,
+	type Task,
+	type TaskPosition,
+} from '@/client/generated'
 import {normalizeTask, type TaskFilterParams, type TaskResponse} from './tasks'
 
 export const TASKS_PER_BUCKET = 25
@@ -46,6 +53,36 @@ export function bucketHasMore(bucket: BucketResponse): boolean {
 	return bucket.tasks.length < bucket.count
 }
 
+export async function fetchBucketPage(
+	path: {project: number, view: number},
+	params: TaskFilterParams,
+	bucket: number,
+	page: number,
+	signal?: AbortSignal,
+): Promise<Task[]> {
+	const {data} = await projectViewTasksList({
+		path,
+		query: {
+			...params,
+			...BUCKET_TASK_PARAMS,
+			page,
+			sort_by: ['position'],
+			order_by: ['asc'],
+			filter: `${params.filter ? `(${params.filter}) && ` : ''}bucket_id = ${bucket}`,
+		},
+		signal,
+	})
+	return data.items ?? []
+}
+
+export function appendBucketTasks(bucket: BucketResponse, tasks: Task[]): BucketResponse {
+	const loaded = new Set(bucket.tasks.map(task => task.id))
+	return {
+		...bucket,
+		tasks: [...bucket.tasks, ...tasks.map(normalizeTask).filter(task => !loaded.has(task.id))],
+	}
+}
+
 export const kanbanKeys = {
 	all: ['kanban'] as const,
 	view: (project: number, view: number) => [...kanbanKeys.all, project, view] as const,
@@ -72,20 +109,45 @@ export function bucketsQuery(project: number, view: number) {
 }
 
 export function kanbanQuery(project: number, view: number, params: TaskFilterParams = {}) {
+	const queryKey = kanbanKeys.board(project, view, params)
 	return queryOptions({
-		queryKey: kanbanKeys.board(project, view, params),
-		queryFn: async ({signal}): Promise<BoardData> => {
+		queryKey,
+		queryFn: async ({signal, client}): Promise<BoardData> => {
+			const loadedPages = client.getQueryData<BoardData>(queryKey)?.pages
 			const {data} = await projectViewBucketsTasksList({
 				path: {project, view},
 				query: {...params, ...BUCKET_TASK_PARAMS},
 				signal,
 			})
 			const buckets = (data.items ?? []).map(normalizeBucket)
+			const pages: BoardData['pages'] = {}
+			const refreshed = await Promise.all(buckets.map(async bucket => {
+				const depth = Math.min(loadedPages?.[bucket.id] ?? 1, Math.ceil(bucket.count / TASKS_PER_BUCKET))
+				let current = bucket
+				let page = 1
+				while (page < depth && bucketHasMore(current)) {
+					page++
+					const tasks = await fetchBucketPage({project, view}, params, bucket.id, page, signal)
+					current = appendBucketTasks(current, tasks)
+				}
+				pages[bucket.id] = page
+				return current
+			}))
 			return {
-				buckets,
-				pages: Object.fromEntries(buckets.map(bucket => [bucket.id, 1])),
+				buckets: refreshed,
+				pages,
 			}
 		},
 		enabled: project !== 0 && view !== 0,
+	})
+}
+
+export function refreshKanbanPositions(client: QueryClient, positions?: TaskPosition[] | null, movedView?: number) {
+	const views = new Set(positions?.filter(item => item.rebalanced).map(item => item.project_view_id))
+	if (movedView !== undefined) views.add(movedView)
+	if (views.size === 0) return
+	return client.refetchQueries({
+		queryKey: kanbanKeys.all,
+		predicate: query => query.state.data !== undefined && views.has(kanbanKeys.viewOf(query.queryKey)),
 	})
 }

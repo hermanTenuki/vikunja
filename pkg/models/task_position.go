@@ -50,9 +50,8 @@ type TaskPosition struct {
 	// which also leaves a lot of room for rearranging and sorting later.
 	// Positions are always saved per view. They will automatically be set if you request the tasks through a view
 	// endpoint, otherwise they will always be 0. To update them, take a look at the Task Position endpoint.
-	Position float64 `xorm:"double not null index(view_position)" json:"position" doc:"The task's sort position within the view, as a float so a task can be placed between any two others. To drop a task between two neighbours, set this to their midpoint. Values below the minimum spacing trigger a server-side recalculation of all positions in the view, so the stored value may differ from what you sent."`
-	// Set on completion when prepending required recalculating the view's positions.
-	Rebalanced bool `xorm:"-" json:"rebalanced,omitempty" readOnly:"true" doc:"Whether completing the task recalculated positions throughout this view."`
+	Position   float64 `xorm:"double not null index(view_position)" json:"position" doc:"The task's sort position within the view, as a float so a task can be placed between any two others. To drop a task between two neighbours, set this to their midpoint. Values below the minimum spacing trigger a server-side recalculation of all positions in the view, so the stored value may differ from what you sent."`
+	Rebalanced bool    `xorm:"-" json:"rebalanced,omitempty" readOnly:"true" doc:"Whether this update recalculated positions that may affect other tasks in this view."`
 
 	web.CRUDable    `xorm:"-" json:"-"`
 	web.Permissions `xorm:"-" json:"-"`
@@ -332,7 +331,6 @@ func prependTaskPosition(s *xorm.Session, a web.Auth, taskID, viewID int64) (*Ta
 	if err := updateTaskPosition(s, a, tp); err != nil {
 		return nil, fmt.Errorf("prepend task %d in view %d: %w", taskID, viewID, err)
 	}
-	tp.Rebalanced = position < MinPositionSpacing
 	return tp, nil
 }
 
@@ -359,6 +357,7 @@ func updateTaskPosition(s *xorm.Session, a web.Auth, tp *TaskPosition) (err erro
 			return err
 		}
 
+		tp.Rebalanced = true
 		return tp.refresh(s)
 	}
 
@@ -377,6 +376,7 @@ func updateTaskPosition(s *xorm.Session, a web.Auth, tp *TaskPosition) (err erro
 			return err
 		}
 
+		tp.Rebalanced = true
 		return tp.refresh(s)
 	}
 

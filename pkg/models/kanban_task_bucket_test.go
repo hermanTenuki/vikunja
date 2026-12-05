@@ -308,10 +308,11 @@ func TestTaskBucket_Update(t *testing.T) {
 		require.NoError(t, err)
 
 		tb := &TaskBucket{
-			TaskID:        28,
-			BucketID:      3, // Bucket 3 is the done bucket on view 4
-			ProjectViewID: 4,
-			ProjectID:     1,
+			TaskID:          28,
+			BucketID:        3, // Bucket 3 is the done bucket on view 4
+			ProjectViewID:   4,
+			ProjectID:       1,
+			PlaceByPriority: true,
 		}
 		err = tb.Update(s, u)
 		require.NoError(t, err)
@@ -324,6 +325,7 @@ func TestTaskBucket_Update(t *testing.T) {
 		// ...and routed to the DEFAULT bucket (1), not left in the source
 		// bucket (2) and not placed in the done bucket (3).
 		assert.Equal(t, int64(1), tb.BucketID)
+		assert.Empty(t, tb.Task.Positions)
 
 		db.AssertExists(t, "tasks", map[string]interface{}{
 			"id":   28,
@@ -580,6 +582,119 @@ func TestTaskBucket_Update(t *testing.T) {
 			assert.WithinDuration(t, doneAt, task.DoneAt, time.Second)
 		}()
 	})
+}
+
+func TestTaskBucket_PlaceByPriority(t *testing.T) {
+	const viewID = 4
+	const targetBucket = 2
+	u := &user.User{ID: 1}
+
+	for _, tt := range []struct {
+		name       string
+		priority   int64
+		lastRank   float64
+		rebalanced bool
+		want       []int64
+	}{
+		{
+			name:     "after the last matching priority among mixed priorities",
+			priority: 4,
+			lastRank: 500,
+			want:     []int64{3, 4, 5, 1, 9},
+		},
+		{
+			name:     "at the end without a matching priority",
+			priority: 3,
+			lastRank: 500,
+			want:     []int64{3, 4, 5, 9, 1},
+		},
+		{
+			name:       "between tied ranks after rebalancing",
+			priority:   4,
+			lastRank:   300,
+			rebalanced: true,
+			want:       []int64{3, 4, 5, 1, 9},
+		},
+		{
+			name:       "before a previously unpositioned card",
+			priority:   4,
+			rebalanced: true,
+			want:       []int64{3, 4, 5, 1, 9},
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			db.LoadAndAssertFixtures(t)
+			s := db.NewSession()
+			defer s.Close()
+
+			_, err := s.ID(targetBucket).Cols("limit").Update(&Bucket{})
+			require.NoError(t, err)
+			_, err = s.Where("task_id = ? AND project_view_id = ?", 9, viewID).
+				Cols("bucket_id").Update(&TaskBucket{BucketID: targetBucket})
+			require.NoError(t, err)
+			for _, card := range []struct {
+				id       int64
+				priority int64
+				position float64
+			}{
+				{1, tt.priority, 75},
+				{3, 4, 100},
+				{4, 1, 250},
+				{5, 4, 300},
+				{9, 2, tt.lastRank},
+			} {
+				_, err = s.ID(card.id).Cols("priority").Update(&Task{Priority: card.priority})
+				require.NoError(t, err)
+				if card.position != 0 {
+					require.NoError(t, upsertTaskPosition(s, &TaskPosition{
+						TaskID:        card.id,
+						ProjectViewID: viewID,
+						Position:      card.position,
+					}))
+				}
+			}
+
+			move := &TaskBucket{
+				TaskID:          1,
+				BucketID:        targetBucket,
+				ProjectViewID:   viewID,
+				ProjectID:       1,
+				PlaceByPriority: true,
+			}
+			require.NoError(t, move.Update(s, u))
+			require.Len(t, move.Task.Positions, 1)
+			placement := move.Task.Positions[0]
+			assert.Equal(t, int64(viewID), placement.ProjectViewID)
+			assert.Equal(t, tt.rebalanced, placement.Rebalanced)
+
+			// Retrying the same bucket must leave the persisted rank intact.
+			require.NoError(t, move.Update(s, u))
+			require.Nil(t, move.Task)
+			require.NoError(t, s.Commit())
+
+			fresh := db.NewSession()
+			defer fresh.Close()
+			collection := &TaskCollection{
+				ProjectID:     1,
+				ProjectViewID: viewID,
+			}
+			board, _, _, err := collection.ReadAll(fresh, u, "", 1, 25)
+			require.NoError(t, err)
+			var got []int64
+			for _, bucket := range board.([]*Bucket) {
+				if bucket.ID != targetBucket {
+					continue
+				}
+				for _, task := range bucket.Tasks {
+					got = append(got, task.ID)
+					if task.ID == 1 {
+						assert.InDelta(t, placement.Position, task.Position, MinPositionSpacing/100)
+					}
+				}
+			}
+			assert.Equal(t, tt.want, got)
+		})
+	}
 }
 
 func TestTaskBucket_CanUpdate(t *testing.T) {

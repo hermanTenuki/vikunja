@@ -28,6 +28,7 @@ const sdk = vi.hoisted(() => ({
 	patchTasksRead: vi.fn(),
 	projectTasksList: vi.fn(),
 	projectViewBucketsTasksList: vi.fn(),
+	projectViewTasksList: vi.fn(),
 	taskAssigneesCreate: vi.fn(),
 	taskBucketUpdate: vi.fn(),
 	tasksBulkCreate: vi.fn(),
@@ -247,6 +248,41 @@ describe('task mutations', () => {
 			.execute({project: 1, view: 2, bucket: 4, task: {id: 1}})
 		expect(client.getQueryData<BoardData>(key)?.buckets[1].tasks)
 			.toMatchObject([{id: 1, position: 42, bucket_id: 4}])
+	})
+
+	it('refreshes positions on all loaded pages after a drag rebalances the view', async () => {
+		const client = new QueryClient()
+		const board = kanbanQuery(1, 2, {filter: 'done = false'})
+		const oldTasks = Array.from({length: 27}, (_, i) => ({id: i + 1, position: 100 + i}))
+		const bucket = {id: 4, count: oldTasks.length}
+		sdk.projectViewBucketsTasksList.mockResolvedValueOnce({data: {items: [{...bucket, tasks: oldTasks.slice(0, 25)}]}})
+		await client.fetchQuery(board)
+		client.setQueryData<BoardData>(board.queryKey, {
+			buckets: [normalizeBucket({...bucket, tasks: oldTasks})],
+			pages: {4: 2},
+		})
+
+		const tasks = [oldTasks[2], ...oldTasks.slice(0, 2), ...oldTasks.slice(3)].map((task, i) => ({
+			...task,
+			position: (i + 1) * 100_000,
+		}))
+		sdk.tasksPositionUpdate.mockResolvedValue({data: {project_view_id: 2, position: tasks[0].position, rebalanced: true}})
+		sdk.projectViewBucketsTasksList.mockResolvedValue({data: {items: [{...bucket, tasks: tasks.slice(0, 25)}]}})
+		sdk.projectViewTasksList.mockResolvedValue({data: {items: tasks.slice(25)}})
+		await client.getMutationCache().build(client, updateTaskPositionMutationOptions()).execute({
+			taskId: 3,
+			project_view_id: 2,
+			position: 0.005,
+		})
+
+		expect(sdk.projectViewTasksList).toHaveBeenCalledWith(expect.objectContaining({
+			path: {project: 1, view: 2},
+			query: expect.objectContaining({filter: '(done = false) && bucket_id = 4', page: 2}),
+		}))
+		expect(client.getQueryData<BoardData>(board.queryKey)).toMatchObject({
+			buckets: [{id: 4, tasks}],
+			pages: {4: 2},
+		})
 	})
 
 	it('renames the moved view bucket on the cached task and leaves other views alone', async () => {
@@ -814,23 +850,34 @@ describe('task mutations', () => {
 	])('reorders a card already in Done with rebalance=$rebalanced and keeps metadata', async placement => {
 		const {projectKeys} = await import('./projects')
 		const client = new QueryClient()
-		const key = kanbanKeys.board(1, 2)
+		const board = kanbanQuery(1, 2)
 		const entered = '2026-10-01T00:00:00Z'
 		client.setQueryData(projectKeys.detail(1), {
 			id: 1,
 			views: [{id: 2, done_bucket_id: 4}],
 		})
-		client.setQueryData(key, {
-			buckets: [normalizeBucket({
+		sdk.projectViewBucketsTasksList.mockResolvedValueOnce({data: {
+			items: [{
 				id: 4,
-				count: 52,
+				count: 2,
 				tasks: [
 					{id: 2, done: true, position: 100},
 					{id: 1, done: false, position: 250, bucket_entered_at: entered},
 				],
-			})],
-			pages: {4: 2},
-		})
+			}],
+		}})
+		await client.fetchQuery(board)
+		const otherPosition = placement.rebalanced ? 1500 : 100
+		sdk.projectViewBucketsTasksList.mockResolvedValue({data: {
+			items: [{
+				id: 4,
+				count: 2,
+				tasks: [
+					{id: 1, done: true, position: placement.position, bucket_entered_at: entered},
+					{id: 2, done: true, position: otherPosition},
+				],
+			}],
+		}})
 		sdk.patchTasksRead.mockResolvedValue({
 			data: {
 				id: 1,
@@ -844,15 +891,15 @@ describe('task mutations', () => {
 			.build(client, updateTaskMutationOptions())
 			.execute({id: 1, done: true})
 
-		expect(client.getQueryData<BoardData>(key)).toMatchObject({
+		expect(client.getQueryData<BoardData>(board.queryKey)).toMatchObject({
 			buckets: [{
-				count: 52,
+				count: 2,
 				tasks: [
 					{id: 1, done: true, position: placement.position, bucket_entered_at: entered},
-					{id: 2, position: 100},
+					{id: 2, position: otherPosition},
 				],
 			}],
-			pages: {4: 2},
+			pages: {4: 1},
 		})
 	})
 
