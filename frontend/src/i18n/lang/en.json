@@ -1730,6 +1730,9 @@
   },
   "about": {
     "title": "About",
+    "description": "Vikunja is a self-hosted task manager for organizing to-dos and projects.",
+    "fork": "This instance runs a modified fork of Vikunja. {sourceLink}",
+    "forkLink": "View the fork on GitHub",
     "version": "Version: {version}",
     "frontendVersion": "Frontend version: {version}",
     "apiVersion": "API version: {version}",

@@ -1,6 +1,5 @@
 # Fork-only workflow: builds the Docker image of this fork and pushes it to GHCR.
-# Trigger: publish a release whose tag is build-N (target branch v2.8.0-dev).
-# Tags pushed: build-N (immutable, for rollback) and latest.
+# Published fork releases use vMAJOR.MINOR.PATCH-build-N for the image and app version.
 name: Build fork image
 
 on:
@@ -17,8 +16,23 @@ concurrency:
 
 jobs:
   image:
+    if: >-
+      github.repository == 'hermanTenuki/vikunja' &&
+      startsWith(github.event.release.tag_name, 'v') &&
+      contains(github.event.release.tag_name, '-build-')
     runs-on: ubuntu-latest
     steps:
+      - name: Validate release tag
+        id: release
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-build-[0-9]+$ ]]; then
+            echo 'Expected a release tag of the form vMAJOR.MINOR.PATCH-build-N.' >&2
+            exit 1
+          fi
+          printf 'tag=%s\n' "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
       - name: Free Disk Space
         uses: jlumbroso/free-disk-space@3f13feab2962a87273d379ebc36ea159527e6cc9 # v1.3.2
         with:
@@ -27,14 +41,6 @@ jobs:
           swap-storage: false
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # Full history and tags, so git describe can find the upstream version tag.
-          fetch-depth: 0
-      - name: Image name and version
-        id: vars
-        run: |
-          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
-          echo "version=$(git describe --tags --always --match 'v*')" >> "$GITHUB_OUTPUT"
       - name: Login to GHCR
         uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
         with:
@@ -47,11 +53,11 @@ jobs:
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ${{ steps.vars.outputs.image }}
+          images: ghcr.io/hermantenuki/vikunja
           flavor: |
             latest=false
           tags: |
-            type=ref,event=tag
+            type=raw,value=${{ steps.release.outputs.tag }}
             type=raw,value=latest
       - name: Build and push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -62,4 +68,4 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            RELEASE_VERSION=${{ steps.vars.outputs.version }}
+            RELEASE_VERSION=${{ steps.release.outputs.tag }}

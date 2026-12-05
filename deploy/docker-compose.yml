@@ -4,6 +4,7 @@ name: vikunja
 
 services:
   vikunja:
+    # Pin a v2.8.0-build-N tag or select an existing build-N tag for rollback.
     image: ghcr.io/hermantenuki/vikunja:${IMAGE_TAG:-latest}
     restart: unless-stopped
     env_file: .env

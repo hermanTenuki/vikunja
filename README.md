@@ -25,11 +25,17 @@
 
 ## Сборка и деплой
 
-Образ собирает workflow [`fork-image.yml`](.github/workflows/fork-image.yml) при публикации релиза с тегом `build-N` на ветке `v2.8.0-dev`. Готовый образ попадает в `ghcr.io/hermantenuki/vikunja` с тегами `build-N` и `latest`.
+Для выпуска сборки опубликуй в `hermanTenuki/vikunja` релиз с новым тегом `v2.8.0-build-N`, где `N` — очередной номер сборки. Тег должен указывать на коммит из `v2.8.0-dev` с обновлённым [`fork-image.yml`](.github/workflows/fork-image.yml). GitHub берёт workflow и исходники из коммита под тегом, поэтому `main` может оставаться зеркалом upstream.
 
-Версия бинарника считается через `git describe --match 'v*'`, поэтому в форке нужен тег `v2.8.0`. Свои теги не начинаются с `v`, потому что на теги `v*` реагирует upstream-`ci.yml`.
+Workflow публикует образ `ghcr.io/hermantenuki/vikunja` для `linux/amd64` с точным тегом релиза и тегом `latest`. Бинарник и фронтенд получают тег релиза как версию. В окне «О Vikunja» этот тег виден и при запуске образа по `latest`. Теги upstream, например `v2.8.0`, служат базой для переноса доработок. Теги форка с `-build-` исключены из upstream CI.
 
-Сервер запускает образ через [`deploy/`](deploy/). Переменные задаются в `.env` по образцу `.env.example`, тег образа — в `IMAGE_TAG`. Обновление и откат на другой тег выполняются одной командой:
+Сервер запускает образ через [`deploy/`](deploy/). Переменные задаются в `.env` по образцу `.env.example`.
+
+- Если `IMAGE_TAG` пуст или отсутствует, Compose берёт `latest`.
+- Чтобы закрепить версию или откатить образ, задай в `IMAGE_TAG` точный тег нужной сборки, например `v2.8.0-build-12`.
+- Уже опубликованные образы `build-N` по-прежнему доступны по старому тегу, например `IMAGE_TAG=build-11`. В них отображается версия бинарника, записанная при старой сборке. Новые релизы публикуются в новом формате.
+
+Перед обновлением сними дамп и запиши точный тег текущего образа. После выбора тега выполни из `deploy/`:
 
 ```bash
 docker compose pull && docker compose up -d
@@ -52,20 +58,27 @@ docker compose exec -T vikunja /app/vikunja/vikunja dump -p /tmp -f "$NAME"
 docker compose cp "vikunja:/tmp/$NAME.zip" ./
 ```
 
-Восстановить из дампа (текущая БД при этом стирается):
+Для восстановления выбери в `IMAGE_TAG` точный тег образа, которым снимали дамп. При восстановлении текущая БД стирается.
 
 ```bash
-docker compose stop vikunja
-cp "$NAME.zip" data/db/ && chown 1000:1000 "data/db/$NAME.zip"
-printf 'Yes, I understand\n\n' | docker compose run --rm -T vikunja restore "/db/$NAME.zip"
-docker compose start vikunja
+docker compose pull vikunja &&
+  docker compose stop vikunja &&
+  cp "$NAME.zip" data/db/ &&
+  chown 1000:1000 "data/db/$NAME.zip" &&
+  printf 'Yes, I understand\n\n' | docker compose run --rm -T vikunja restore "/db/$NAME.zip"
+```
+
+Перед запуском проверь вывод `restore` на ошибки. Команда может вернуть код `0` даже при неудачном восстановлении. При включённых логах уровня `INFO` успешное восстановление подтверждает сообщение `Done restoring dump.`
+
+```bash
+docker compose up -d vikunja
 ```
 
 Особенности:
 - **`-p /tmp` обязателен.** Папка по умолчанию `/app/vikunja/` принадлежит root, и без `-p` дамп падает с `permission denied`.
 - **Имя файла должно быть новым.** Существующий файл дамп не перезаписывает.
 - **Нужен `chown`.** Дамп создаётся с правами `0600`, а после `docker compose cp` его владелец — root.
-- **Версии должны совпадать.** Restore сверяет версию из дампа с версией бинарника, так что дамп восстанавливается только тем же образом `build-N`.
+- **Версии должны совпадать.** Restore сверяет версию из дампа с версией бинарника. Для старого дампа используй соответствующий `build-N`, для нового — `v2.8.0-build-N`. Если `latest` уже указывает на другую сборку, он не подходит для восстановления.
 - **Дамп снимается до обновления образа.** `dump`, как и старт сервера, сначала прогоняет миграции.
 - **В архиве лежит `.env` с секретами.** Копия вне сервера хранится только зашифрованной.
 
@@ -86,8 +99,10 @@ git fetch upstream --tags
 git switch main && git merge --ff-only upstream/main && git push origin main
 git branch vNEW-dev v2.8.0-dev
 git rebase --onto vNEW v2.8.0 vNEW-dev
-git push origin vNEW
+git push origin vNEW-dev
 ```
+
+Релизы с новой ветки помечаются `vNEW-build-N`, где `vNEW` — тег стабильного релиза upstream вида `vMAJOR.MINOR.PATCH`.
 
 Перед обновлением сервера снимается дамп. Новые миграции upstream, которые трогают `task_buckets`, могут задеть поле `entered_at`:
 

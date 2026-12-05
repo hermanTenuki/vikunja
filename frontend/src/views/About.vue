@@ -11,6 +11,23 @@
 			@close="goBack()"
 		>
 			<div class="p-4">
+				<p class="mbe-2">
+					{{ $t('about.description') }}
+				</p>
+				<p class="mbe-4">
+					<i18n-t
+						keypath="about.fork"
+						scope="global"
+					>
+						<template #sourceLink>
+							<a
+								href="https://github.com/hermanTenuki/vikunja"
+								target="_blank"
+								rel="noreferrer"
+							>{{ $t('about.forkLink') }}</a>
+						</template>
+					</i18n-t>
+				</p>
 				<p v-if="versionsEqual">
 					{{ $t('about.version', {version: apiVersion}) }}
 				</p>
