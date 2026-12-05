@@ -188,7 +188,7 @@ type Task struct {
 	// endpoint, otherwise they will always be 0. To update them, take a look at the Task Position endpoint.
 	Position float64 `xorm:"-" json:"position" readOnly:"true" doc:"The task's position, saved per view. Only non-zero when the task is fetched through a view endpoint; use the task-position endpoint to change it."`
 
-	Positions []*TaskPosition `xorm:"-" json:"positions,omitempty" readOnly:"true" doc:"The task's stored position in each view of its project. Only present in create and duplicate responses."`
+	Positions []*TaskPosition `xorm:"-" json:"positions,omitempty" readOnly:"true" doc:"The task's stored positions by view. Returned on creation and duplication, and in individual updates for views where completing the task changed its position."`
 
 	// Reactions on that task.
 	Reactions ReactionMap `xorm:"-" json:"reactions" readOnly:"true" doc:"Reactions on this task. Only present when requested via the reactions expand option."`
@@ -1369,7 +1369,7 @@ func setTasksInBucketInViews(s *xorm.Session, views []*ProjectView, tasks []*Tas
 						return nil, nil, err
 					}
 
-					err = t.moveTaskToDoneBuckets(s, a, views)
+					err = t.moveTaskToDoneBuckets(s, a, views, false)
 					if err != nil {
 						return nil, nil, err
 					}
@@ -1434,7 +1434,7 @@ func (t *Task) updateSingleTask(s *xorm.Session, a web.Auth, fields []string) er
 
 //nolint:gocyclo
 func (t *Task) updateSingleTaskInViews(s *xorm.Session, a web.Auth, fields []string, ot Task, lockedViews []*ProjectView) (err error) {
-
+	t.Positions = nil
 	if t.ProjectID == 0 {
 		t.ProjectID = ot.ProjectID
 	}
@@ -1617,7 +1617,7 @@ func (t *Task) updateSingleTaskInViews(s *xorm.Session, a web.Auth, fields []str
 				ProjectViewID: view.ID,
 				ProjectID:     t.ProjectID,
 			}
-			err = updateTaskBucket(s, a, tb)
+			err = updateTaskBucket(s, a, tb, false)
 			if err != nil {
 				return err
 			}
@@ -1636,7 +1636,7 @@ func (t *Task) updateSingleTaskInViews(s *xorm.Session, a web.Auth, fields []str
 
 	// When a task changed its done status, make sure it is in the correct bucket
 	if t.ProjectID == ot.ProjectID && !t.isRepeating() && t.Done != ot.Done {
-		err = t.moveTaskToDoneBuckets(s, a, views)
+		err = t.moveTaskToDoneBuckets(s, a, views, t.Done)
 		if err != nil {
 			return
 		}
@@ -1854,12 +1854,14 @@ func updateTasks(s *xorm.Session, a web.Auth, t *Task, ids []int64, fields []str
 		if err := nt.updateSingleTaskInViews(s, a, fields, existing[id], views); err != nil {
 			return []*Task{}, err
 		}
+		// Later tasks in this batch may rebalance the positions already collected.
+		nt.Positions = nil
 		tasks = append(tasks, nt)
 	}
 	return tasks, nil
 }
 
-func (t *Task) moveTaskToDoneBuckets(s *xorm.Session, a web.Auth, views []*ProjectView) error {
+func (t *Task) moveTaskToDoneBuckets(s *xorm.Session, a web.Auth, views []*ProjectView, prependCompleted bool) error {
 	for _, view := range views {
 		currentTaskBucket := &TaskBucket{}
 		_, err := s.Where("task_id = ? AND project_view_id = ?", t.ID, view.ID).
@@ -1899,9 +1901,18 @@ func (t *Task) moveTaskToDoneBuckets(s *xorm.Session, a web.Auth, views []*Proje
 			ProjectViewID: view.ID,
 			ProjectID:     t.ProjectID,
 		}
-		err = updateTaskBucket(s, a, tb)
+		err = updateTaskBucket(s, a, tb, false)
 		if err != nil {
 			return err
+		}
+
+		if prependCompleted {
+			tp, err := prependTaskPosition(s, a, t.ID, view.ID)
+			if err != nil {
+				return err
+			}
+			t.Positions = append(t.Positions, tp)
+			continue
 		}
 
 		tp := TaskPosition{
@@ -1933,7 +1944,7 @@ func (t *Task) moveTaskToDefaultBuckets(s *xorm.Session, a web.Auth, views []*Pr
 				ProjectViewID: view.ID,
 				ProjectID:     t.ProjectID,
 			}
-			if err := updateTaskBucket(s, a, tb); err != nil {
+			if err := updateTaskBucket(s, a, tb, false); err != nil {
 				return err
 			}
 		}

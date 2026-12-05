@@ -2368,7 +2368,7 @@ export type Task = {
      */
     readonly position?: number;
     /**
-     * The task's stored position in each view of its project. Only present in create and duplicate responses.
+     * The task's stored positions by view. Returned on creation and duplication, and in individual updates for views where completing the task changed its position.
      */
     readonly positions?: Array<TaskPosition> | null;
     priority?: number;
@@ -2603,6 +2603,10 @@ export type TaskPosition = {
      */
     project_view_id?: number;
     /**
+     * Whether completing the task recalculated positions throughout this view.
+     */
+    readonly rebalanced?: boolean;
+    /**
      * The numeric id of the task this position belongs to. Taken from the URL; ignored in the request body.
      */
     readonly task_id?: number;
@@ -2721,7 +2725,7 @@ export type TaskReadOneBody = {
      */
     readonly position?: number;
     /**
-     * The task's stored position in each view of its project. Only present in create and duplicate responses.
+     * The task's stored positions by view. Returned on creation and duplication, and in individual updates for views where completing the task changed its position.
      */
     readonly positions?: Array<TaskPosition> | null;
     priority?: number;
@@ -3441,7 +3445,7 @@ export type TrashedTask = {
      */
     readonly position?: number;
     /**
-     * The task's stored position in each view of its project. Only present in create and duplicate responses.
+     * The task's stored positions by view. Returned on creation and duplication, and in individual updates for views where completing the task changed its position.
      */
     readonly positions?: Array<TaskPosition> | null;
     priority?: number;

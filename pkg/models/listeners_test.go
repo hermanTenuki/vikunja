@@ -857,6 +857,24 @@ func TestUpdateTasksInSavedFilterViews_DoneBucket(t *testing.T) {
 
 	t.Run("done task moves to done bucket", func(t *testing.T) {
 		view, _, doneBucket := setup(t, 2, false)
+		s := db.NewSession()
+		defer s.Close()
+		require.NoError(t, upsertTaskPosition(s, &TaskPosition{
+			TaskID:        2,
+			ProjectViewID: view.ID,
+			Position:      250,
+		}))
+		require.NoError(t, upsertTaskPosition(s, &TaskPosition{
+			TaskID:        3,
+			ProjectViewID: view.ID,
+			Position:      100,
+		}))
+		require.NoError(t, (&TaskBucket{
+			TaskID:        3,
+			ProjectViewID: view.ID,
+			BucketID:      doneBucket.ID,
+		}).upsert(s))
+		require.NoError(t, s.Commit())
 
 		events.TestListener(t, &TaskUpdatedEvent{
 			Task: &Task{ID: 2, ProjectID: 1, Done: true},
@@ -864,6 +882,11 @@ func TestUpdateTasksInSavedFilterViews_DoneBucket(t *testing.T) {
 		}, &UpdateTaskInSavedFilterViews{})
 
 		db.AssertExists(t, "task_buckets", map[string]interface{}{"task_id": 2, "project_view_id": view.ID, "bucket_id": doneBucket.ID}, false)
+		db.AssertExists(t, "task_positions", map[string]interface{}{
+			"task_id":         2,
+			"project_view_id": view.ID,
+			"position":        50,
+		}, false)
 	})
 
 	t.Run("undone task moves out of done bucket", func(t *testing.T) {

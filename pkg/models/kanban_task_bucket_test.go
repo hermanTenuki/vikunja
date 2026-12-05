@@ -159,9 +159,25 @@ func TestTaskBucket_Update(t *testing.T) {
 	})
 	t.Run("moving a task to the done bucket", func(t *testing.T) {
 		db.LoadAndAssertFixtures(t)
+		second := createSecondKanbanView(t, u)
 		s := db.NewSession()
 		defer s.Close()
 
+		require.NoError(t, upsertTaskPosition(s, &TaskPosition{
+			TaskID:        1,
+			ProjectViewID: 4,
+			Position:      250,
+		}))
+		require.NoError(t, upsertTaskPosition(s, &TaskPosition{
+			TaskID:        1,
+			ProjectViewID: second.ID,
+			Position:      300,
+		}))
+		require.NoError(t, upsertTaskPosition(s, &TaskPosition{
+			TaskID:        2,
+			ProjectViewID: second.ID,
+			Position:      100,
+		}))
 		tb := &TaskBucket{
 			TaskID:        1,
 			BucketID:      3, // Bucket 3 is the done bucket
@@ -173,6 +189,9 @@ func TestTaskBucket_Update(t *testing.T) {
 		err = s.Commit()
 		require.NoError(t, err)
 		assert.True(t, tb.Task.Done)
+		require.Len(t, tb.Task.Positions, 1)
+		assert.Equal(t, second.ID, tb.Task.Positions[0].ProjectViewID)
+		assert.Less(t, tb.Task.Positions[0].Position, float64(100))
 
 		db.AssertExists(t, "tasks", map[string]interface{}{
 			"id":   1,
@@ -181,6 +200,21 @@ func TestTaskBucket_Update(t *testing.T) {
 		db.AssertExists(t, "task_buckets", map[string]interface{}{
 			"task_id":   1,
 			"bucket_id": 3,
+		}, false)
+		db.AssertExists(t, "task_buckets", map[string]interface{}{
+			"task_id":         1,
+			"project_view_id": second.ID,
+			"bucket_id":       second.DoneBucketID,
+		}, false)
+		db.AssertExists(t, "task_positions", map[string]interface{}{
+			"task_id":         1,
+			"project_view_id": 4,
+			"position":        250,
+		}, false)
+		db.AssertExists(t, "task_positions", map[string]interface{}{
+			"task_id":         1,
+			"project_view_id": second.ID,
+			"position":        tb.Task.Positions[0].Position,
 		}, false)
 	})
 	t.Run("move done task out of done bucket", func(t *testing.T) {

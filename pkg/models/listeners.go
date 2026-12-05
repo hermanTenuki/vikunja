@@ -1153,15 +1153,15 @@ func updateTasksInSavedFilterViews(tasks []*Task) (err error) {
 		return err
 	}
 
-	state, err := preloadFilterViewState(s, viewsByTask)
-	if err != nil {
-		return err
-	}
-
 	// Locked once here: per-task locking inside the loop gives no global order.
 	err = lockViewsForPositionUpdate(s, kanbanFilterViews)
 	if err != nil {
 		return fmt.Errorf("could not lock kanban filter views: %w", err)
+	}
+
+	state, err := preloadFilterViewState(s, viewsByTask)
+	if err != nil {
+		return err
 	}
 
 	for _, task := range tasks {

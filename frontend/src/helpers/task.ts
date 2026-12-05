@@ -1,4 +1,4 @@
-import type {Bucket, ProjectView, Task, TaskReminder, User} from '@/client/generated'
+import type {Bucket, ProjectView, Task, TaskPosition, TaskReminder, User} from '@/client/generated'
 import {REPEAT_TYPES, type IRepeatAfter} from '@/types/IRepeatAfter'
 import {TASK_REPEAT_MODES} from '@/types/IRepeatMode'
 import {REMINDER_PERIOD_RELATIVE_TO_TYPES} from '@/types/IReminderPeriodRelativeTo'
@@ -115,7 +115,12 @@ export function getDefaultBucketId(
 	return view.default_bucket_id || buckets[0]?.id
 }
 
-export function moveTaskToBucket(buckets: Bucket[], task: Task, bucketId: number): Bucket[] {
+export function moveTaskToBucket(
+	buckets: Bucket[],
+	task: Task,
+	bucketId: number,
+	placement?: Pick<TaskPosition, 'position' | 'rebalanced'>,
+): Bucket[] {
 	let match: {bucket: Bucket, card: Task} | undefined
 	for (const bucket of buckets) {
 		const card = bucket.tasks?.find(item => item.id === task.id)
@@ -124,21 +129,41 @@ export function moveTaskToBucket(buckets: Bucket[], task: Task, bucketId: number
 			break
 		}
 	}
-	if (!match || match.bucket.id === bucketId || !buckets.some(bucket => bucket.id === bucketId)) return buckets
+	if (!match || !buckets.some(bucket => bucket.id === bucketId)) return buckets
 	const {bucket: source, card} = match
+	const sameBucket = source.id === bucketId
+	const position = placement?.position
+	if (sameBucket && position === undefined) return buckets
+	const moved = mergeTask(card, task)
 	return buckets.map(bucket => {
+		if (bucket.id === bucketId) {
+			const tasks = sameBucket
+				? (bucket.tasks ?? []).filter(item => item.id !== task.id)
+				: bucket.tasks ?? []
+			// Cached zero positions represent missing ranks when the server found room to prepend.
+			const before = position === undefined || placement?.rebalanced
+				? 0
+				: tasks.findIndex(item => !item.position || item.position > position)
+			const index = before === -1 ? tasks.length : before
+			return {
+				...bucket,
+				count: sameBucket ? bucket.count : (bucket.count ?? 0) + 1,
+				tasks: [
+					...tasks.slice(0, index),
+					{
+						...moved,
+						position: position ?? moved.position,
+						bucket_id: bucketId,
+						bucket_entered_at: sameBucket ? card.bucket_entered_at : new Date().toISOString(),
+					},
+					...tasks.slice(index),
+				],
+			}
+		}
 		if (bucket.id === source.id) return {
 			...bucket,
 			count: Math.max(0, (bucket.count ?? 0) - 1),
 			tasks: (bucket.tasks ?? []).filter(item => item.id !== task.id),
-		}
-		if (bucket.id === bucketId) return {
-			...bucket,
-			count: (bucket.count ?? 0) + 1,
-			tasks: [
-				{...mergeTask(card, task), bucket_id: bucketId, bucket_entered_at: new Date().toISOString()},
-				...(bucket.tasks ?? []),
-			],
 		}
 		return bucket
 	})

@@ -86,7 +86,7 @@ function taskPatchBody(task: Task): JsonPatchOp[] {
 	return Object.entries(taskWriteBody(task)).map(([field, value]) => ({op: 'add', path: `/${field}`, value}))
 }
 
-function reconcileDoneBuckets(client: QueryClient, task: TaskResponse) {
+function reconcileDoneBuckets(client: QueryClient, task: TaskResponse, onlyPositioned = false) {
 	const handled = new Set<number>()
 	for (const [key, board] of client.getQueriesData<BoardData>({queryKey: kanbanKeys.all})) {
 		const project = kanbanKeys.projectOf(key)
@@ -94,6 +94,8 @@ function reconcileDoneBuckets(client: QueryClient, task: TaskResponse) {
 		if (!board || project === undefined || viewId === undefined) continue
 		const view = getCachedProject(project, client)?.views?.find(item => item.id === viewId)
 		if (!view?.done_bucket_id) continue
+		const placement = task.positions?.find(item => item.project_view_id === viewId)
+		if (onlyPositioned && placement?.position === undefined) continue
 		const source = board.buckets.find(bucket => bucket.tasks.some(item => item.id === task.id))
 		if (!source) continue
 		handled.add(viewId)
@@ -103,12 +105,12 @@ function reconcileDoneBuckets(client: QueryClient, task: TaskResponse) {
 				? getDefaultBucketId(view, board.buckets)
 				: source.id
 		if (target === undefined) continue
-		const buckets = moveTaskToBucket(board.buckets, task, target)
+		const buckets = moveTaskToBucket(board.buckets, task, target, placement)
 		if (buckets === board.buckets) continue
 		client.setQueryData(key, {...board, buckets: buckets.map(normalizeBucket)})
-		reconcileTaskBuckets(client, {project, view: viewId, bucket: target, task: task.id})
+		if (target !== source.id) reconcileTaskBuckets(client, {project, view: viewId, bucket: target, task: task.id})
 	}
-	reconcileDoneBucketsWithoutBoard(client, task, handled)
+	if (!onlyPositioned) reconcileDoneBucketsWithoutBoard(client, task, handled)
 }
 
 // Without a board holding the card, the detail's own buckets array is the only record of where it sits.
@@ -413,7 +415,10 @@ export function moveTaskMutationOptions() {
 		},
 		onSuccess: (data, {project, view, bucket, task}, client) => {
 			const target = data.bucket_id ?? bucket
-			if (data.task) replaceTaskEverywhere(client, data.task)
+			if (data.task) {
+				replaceTaskEverywhere(client, data.task)
+				if (data.task.positions?.length) reconcileDoneBuckets(client, normalizeTask(data.task), true)
+			}
 			client.setQueriesData<BoardData>(
 				{queryKey: kanbanKeys.view(project, view)},
 				current => current ? {

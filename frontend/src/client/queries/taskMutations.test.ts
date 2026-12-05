@@ -681,33 +681,63 @@ describe('task mutations', () => {
 		expect(client.getQueryData<BoardData>(plain)?.buckets[0].tasks.map(task => task.id)).toEqual([99])
 	})
 
-	it('renames the cached task bucket when toggling done moves the card', async () => {
+	it('uses the server position without resetting loaded bucket pages when toggling done', async () => {
 		const {projectKeys} = await import('./projects')
 		const client = new QueryClient()
 		const detail = taskKeys.detail(1, ['buckets'])
+		const key = kanbanKeys.board(1, 2)
 		client.setQueryData(projectKeys.detail(1), {
 			id: 1,
 			views: [{id: 2, done_bucket_id: 4, default_bucket_id: 3}],
 		})
-		client.setQueryData(kanbanKeys.board(1, 2), {
+		client.setQueryData(key, {
 			buckets: [
-				{id: 3, project_view_id: 2, title: 'To-Do', count: 1, tasks: [{id: 1, done: false}]},
-				{id: 4, project_view_id: 2, title: 'Done', count: 0, tasks: []},
+				{
+					id: 3,
+					project_view_id: 2,
+					title: 'To-Do',
+					count: 1,
+					tasks: [{id: 1, done: false, position: 250}],
+				},
+				{
+					id: 4,
+					project_view_id: 2,
+					title: 'Done',
+					count: 60,
+					tasks: [{id: 2, done: true, position: 100}],
+				},
 			],
-			pages: {3: 1, 4: 1},
+			pages: {3: 1, 4: 2},
 		})
 		client.setQueryData(detail, {
 			id: 1,
 			done: false,
 			buckets: [{id: 3, project_view_id: 2, title: 'To-Do'}],
 		})
-		sdk.patchTasksRead.mockResolvedValue({data: {id: 1, project_id: 1, done: true}})
+		sdk.patchTasksRead.mockResolvedValue({
+			data: {
+				id: 1,
+				project_id: 1,
+				done: true,
+				positions: [
+					{task_id: 1, project_view_id: 5, position: 75},
+					{task_id: 1, project_view_id: 2, position: 50},
+				],
+			},
+		})
 		await client.getMutationCache()
 			.build(client, updateTaskMutationOptions())
 			.execute({id: 1, done: true})
 		expect(client.getQueryData<Task>(detail)?.buckets).toMatchObject([
 			{id: 4, project_view_id: 2, title: 'Done'},
 		])
+		expect(client.getQueryData<BoardData>(key)).toMatchObject({
+			buckets: [
+				{count: 0, tasks: []},
+				{count: 61, tasks: [{id: 1, position: 50}, {id: 2, position: 100}]},
+			],
+			pages: {3: 1, 4: 2},
+		})
 		sdk.patchTasksRead.mockResolvedValue({data: {id: 1, project_id: 1, done: false}})
 		await client.getMutationCache()
 			.build(client, updateTaskMutationOptions())
@@ -715,6 +745,166 @@ describe('task mutations', () => {
 		expect(client.getQueryData<Task>(detail)?.buckets).toMatchObject([
 			{id: 3, project_view_id: 2, title: 'To-Do'},
 		])
+	})
+
+	it.each([100, undefined])('uses rank order for reversed completion responses with old rank %s', async oldRank => {
+		const {projectKeys} = await import('./projects')
+		const client = new QueryClient()
+		const key = kanbanKeys.board(1, 2)
+		client.setQueryData(projectKeys.detail(1), {
+			id: 1,
+			views: [{id: 2, done_bucket_id: 4}],
+		})
+		client.setQueryData(key, {
+			buckets: [
+				normalizeBucket({
+					id: 3,
+					count: 2,
+					tasks: [
+						{id: 1, position: 250},
+						{id: 2, position: 300},
+					],
+				}),
+				normalizeBucket({
+					id: 4,
+					count: 1,
+					tasks: [{id: 3, done: true, position: oldRank}],
+				}),
+			],
+			pages: {3: 1, 4: 1},
+		})
+		let resolveFirst!: (response: {data: Task}) => void
+		sdk.patchTasksRead
+			.mockImplementationOnce(() => new Promise<{data: Task}>(resolve => { resolveFirst = resolve }))
+			.mockResolvedValueOnce({
+				data: {
+					id: 2,
+					project_id: 1,
+					done: true,
+					positions: [{task_id: 2, project_view_id: 2, position: 25}],
+				},
+			})
+		const complete = (id: number) => client.getMutationCache()
+			.build(client, updateTaskMutationOptions())
+			.execute({id, done: true})
+
+		const first = complete(1)
+		await vi.waitFor(() => expect(sdk.patchTasksRead).toHaveBeenCalledTimes(1))
+		await complete(2)
+		resolveFirst({
+			data: {
+				id: 1,
+				project_id: 1,
+				done: true,
+				positions: [{task_id: 1, project_view_id: 2, position: 50}],
+			},
+		})
+		await first
+
+		expect(client.getQueryData<BoardData>(key)?.buckets[1].tasks).toMatchObject([
+			{id: 2, position: 25},
+			{id: 1, position: 50},
+			{id: 3, position: oldRank ?? 0},
+		])
+	})
+
+	it.each([
+		{position: 50, rebalanced: false},
+		{position: 1000, rebalanced: true},
+	])('reorders a card already in Done with rebalance=$rebalanced and keeps metadata', async placement => {
+		const {projectKeys} = await import('./projects')
+		const client = new QueryClient()
+		const key = kanbanKeys.board(1, 2)
+		const entered = '2026-10-01T00:00:00Z'
+		client.setQueryData(projectKeys.detail(1), {
+			id: 1,
+			views: [{id: 2, done_bucket_id: 4}],
+		})
+		client.setQueryData(key, {
+			buckets: [normalizeBucket({
+				id: 4,
+				count: 52,
+				tasks: [
+					{id: 2, done: true, position: 100},
+					{id: 1, done: false, position: 250, bucket_entered_at: entered},
+				],
+			})],
+			pages: {4: 2},
+		})
+		sdk.patchTasksRead.mockResolvedValue({
+			data: {
+				id: 1,
+				project_id: 1,
+				done: true,
+				positions: [{task_id: 1, project_view_id: 2, ...placement}],
+			},
+		})
+
+		await client.getMutationCache()
+			.build(client, updateTaskMutationOptions())
+			.execute({id: 1, done: true})
+
+		expect(client.getQueryData<BoardData>(key)).toMatchObject({
+			buckets: [{
+				count: 52,
+				tasks: [
+					{id: 1, done: true, position: placement.position, bucket_entered_at: entered},
+					{id: 2, position: 100},
+				],
+			}],
+			pages: {4: 2},
+		})
+	})
+
+	it('uses the server position only for secondary boards after a drop in Done', async () => {
+		const {projectKeys} = await import('./projects')
+		const client = new QueryClient()
+		const activeKey = kanbanKeys.board(1, 2)
+		const secondaryKey = kanbanKeys.board(1, 5)
+		client.setQueryData(projectKeys.detail(1), {
+			id: 1,
+			views: [
+				{id: 2, done_bucket_id: 4, default_bucket_id: 3},
+				{id: 5, done_bucket_id: 7, default_bucket_id: 6},
+			],
+		})
+		const card = {id: 1, project_id: 1, position: 250}
+		client.setQueryData(activeKey, {
+			buckets: [
+				normalizeBucket({id: 3, count: 1, tasks: [card]}),
+				normalizeBucket({id: 4, count: 0, tasks: []}),
+			],
+			pages: {3: 1, 4: 1},
+		})
+		client.setQueryData(secondaryKey, {
+			buckets: [
+				normalizeBucket({id: 6, count: 1, tasks: [card]}),
+				normalizeBucket({id: 7, count: 1, tasks: [{id: 2, position: 100}]}),
+			],
+			pages: {6: 1, 7: 1},
+		})
+		sdk.taskBucketUpdate.mockResolvedValue({
+			data: {
+				bucket_id: 4,
+				task: {
+					...card,
+					done: true,
+					positions: [{task_id: 1, project_view_id: 5, position: 50}],
+				},
+			},
+		})
+
+		await client.getMutationCache()
+			.build(client, moveTaskMutationOptions())
+			.execute({project: 1, view: 2, bucket: 4, task: card})
+
+		expect(client.getQueryData<BoardData>(activeKey)?.buckets[1].tasks)
+			.toMatchObject([{id: 1, position: 250}])
+		expect(client.getQueryData<BoardData>(secondaryKey)?.buckets)
+			.toMatchObject([
+				{count: 0, tasks: []},
+				{count: 2, tasks: [{id: 1, position: 50}, {id: 2, position: 100}]},
+			])
 	})
 
 	it('renames the done bucket on a detail opened without a board from the cached bucket list', async () => {

@@ -612,7 +612,7 @@ test.describe('Project View Kanban', () => {
 		expect((await stored.json()).done).toBe(true)
 	})
 
-	test('Marks a task done and moves its card into the done bucket', async ({authenticatedPage: page, apiContext, userToken}) => {
+	test('Keeps a newly completed card at the top of the done bucket', async ({authenticatedPage: page, apiContext, userToken}) => {
 		const headers = {Authorization: `Bearer ${userToken}`}
 		const [project] = await ProjectFactory.create(1)
 		const [view] = await ProjectViewFactory.create(1, {
@@ -626,22 +626,30 @@ test.describe('Project View Kanban', () => {
 			id: '{increment}',
 			project_view_id: view.id,
 		})
-		const [task] = await TaskFactory.create(1, {
-			id: 100,
+		const [task, previous] = await TaskFactory.create(2, {
+			id: (i: number) => 99 + i,
 			project_id: project.id,
-			title: 'Ctrl click to done',
-			done: false,
+			title: (i: number) => i === 1 ? 'Newly completed' : 'Previously completed',
+			done: (i: number) => i === 2,
+			priority: (i: number) => i === 1 ? 2 : 5,
 		})
-		await TaskBucketFactory.create(1, {
-			task_id: task.id,
-			bucket_id: localBuckets[0].id,
+		await TaskBucketFactory.create(2, {
+			task_id: (i: number) => [task.id, previous.id][i - 1],
+			bucket_id: (i: number) => localBuckets[i - 1].id,
 			project_view_id: view.id,
+		})
+		await TaskPositionFactory.create(2, {
+			task_id: (i: number) => [task.id, previous.id][i - 1],
+			project_view_id: view.id,
+			position: (i: number) => i === 1 ? 300 : 100,
 		})
 
 		await page.goto(`/projects/${project.id}/${view.id}`)
 
 		const sourceBucket = page.locator('.kanban .bucket:nth-child(1) .tasks')
 		const doneBucket = page.locator('.kanban .bucket:nth-child(2) .tasks')
+		const doneCards = doneBucket.locator('.kanban-card__title-link')
+		const expectedTitles = [task.title, previous.title]
 		const card = page.locator('.kanban .bucket .tasks .task').filter({hasText: task.title}).first()
 		await expect(card).toBeVisible()
 		await expect(sourceBucket).toContainText(task.title)
@@ -651,13 +659,15 @@ test.describe('Project View Kanban', () => {
 		)
 		// The title link stops ctrl-click propagation, so click the card body.
 		await card.locator('.task-id').click({modifiers: ['ControlOrMeta']})
-		expect((await update).ok()).toBeTruthy()
+		const completion = await update
+		expect(completion.ok()).toBeTruthy()
+		const {positions} = await completion.json()
 
-		await expect(doneBucket).toContainText(task.title)
+		await expect(doneCards).toHaveText(expectedTitles)
 		await expect(sourceBucket).not.toContainText(task.title)
 
 		await page.reload()
-		await expect(doneBucket).toContainText(task.title)
+		await expect(doneCards).toHaveText(expectedTitles)
 		await expect(sourceBucket).not.toContainText(task.title)
 
 		const stored = await apiContext.get(`tasks/${task.id}`, {headers})
@@ -669,6 +679,12 @@ test.describe('Project View Kanban', () => {
 		const holdingBucket = (await board.json()).items
 			.find(bucket => (bucket.tasks ?? []).some(item => item.id === task.id))
 		expect(holdingBucket?.id).toBe(localBuckets[1].id)
+		expect(holdingBucket?.tasks).toMatchObject([{id: task.id}, {id: previous.id}])
+		expect(positions).toContainEqual({
+			task_id: task.id,
+			project_view_id: view.id,
+			position: holdingBucket?.tasks[0].position,
+		})
 	})
 
 	test('Should remove a task from the kanban board when moving it to another project', async ({authenticatedPage: page}) => {

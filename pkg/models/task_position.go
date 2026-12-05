@@ -51,6 +51,8 @@ type TaskPosition struct {
 	// Positions are always saved per view. They will automatically be set if you request the tasks through a view
 	// endpoint, otherwise they will always be 0. To update them, take a look at the Task Position endpoint.
 	Position float64 `xorm:"double not null index(view_position)" json:"position" doc:"The task's sort position within the view, as a float so a task can be placed between any two others. To drop a task between two neighbours, set this to their midpoint. Values below the minimum spacing trigger a server-side recalculation of all positions in the view, so the stored value may differ from what you sent."`
+	// Set on completion when prepending required recalculating the view's positions.
+	Rebalanced bool `xorm:"-" json:"rebalanced,omitempty" readOnly:"true" doc:"Whether completing the task recalculated positions throughout this view."`
 
 	web.CRUDable    `xorm:"-" json:"-"`
 	web.Permissions `xorm:"-" json:"-"`
@@ -300,6 +302,40 @@ func lockProjectViewsForPositionUpdate(s *xorm.Session, projectIDs ...int64) (vi
 	return views, lockViewsForPositionUpdate(s, views)
 }
 
+// prependTaskPosition assigns a unique rank before the first task. The caller holds the view lock.
+func prependTaskPosition(s *xorm.Session, a web.Auth, taskID, viewID int64) (*TaskPosition, error) {
+	first := &TaskPosition{}
+	hasFirst, err := s.Where("project_view_id = ? AND task_id <> ?", viewID, taskID).
+		Asc("position").
+		Get(first)
+	if err != nil {
+		return nil, fmt.Errorf("find first task position in view %d: %w", viewID, err)
+	}
+
+	position := calculateDefaultPosition(1, 0)
+	if hasFirst {
+		position = first.Position / 2
+		if position < MinPositionSpacing {
+			// Trigger a rebalance with this task already ordered ahead of any existing ranks.
+			position = first.Position - MinPositionSpacing
+			if position >= first.Position {
+				position = math.Nextafter(first.Position, math.Inf(-1))
+			}
+		}
+	}
+
+	tp := &TaskPosition{
+		TaskID:        taskID,
+		ProjectViewID: viewID,
+		Position:      position,
+	}
+	if err := updateTaskPosition(s, a, tp); err != nil {
+		return nil, fmt.Errorf("prepend task %d in view %d: %w", taskID, viewID, err)
+	}
+	tp.Rebalanced = position < MinPositionSpacing
+	return tp, nil
+}
+
 // updateTaskPosition is the internal function that performs the task position update logic
 // without dispatching events. This is used by moveTaskToDoneBuckets to avoid duplicate events.
 func updateTaskPosition(s *xorm.Session, a web.Auth, tp *TaskPosition) (err error) {
@@ -361,6 +397,7 @@ func updateTaskPosition(s *xorm.Session, a web.Auth, tp *TaskPosition) (err erro
 // @Failure 500 {object} models.Message "Internal error"
 // @Router /tasks/{id}/position [post]
 func (tp *TaskPosition) Update(s *xorm.Session, a web.Auth) (err error) {
+	tp.Rebalanced = false
 	view, err := GetProjectViewByID(s, tp.ProjectViewID)
 	if err != nil {
 		return err

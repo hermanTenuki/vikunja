@@ -116,7 +116,7 @@ func resetTaskBucketsEnteredAt(s *xorm.Session, taskID int64) (err error) {
 }
 
 // updateTaskBucket is internally used to actually do the update.
-func updateTaskBucket(s *xorm.Session, a web.Auth, b *TaskBucket) (err error) {
+func updateTaskBucket(s *xorm.Session, a web.Auth, b *TaskBucket, prependInOtherViews bool) (err error) {
 	oldTaskBucket := &TaskBucket{}
 	_, err = s.
 		Where("task_id = ? AND project_view_id = ?", b.TaskID, b.ProjectViewID).
@@ -228,26 +228,9 @@ func updateTaskBucket(s *xorm.Session, a web.Auth, b *TaskBucket) (err error) {
 			return
 		}
 
-		// Since the done state of the task was changed, we need to move the task into all done buckets everywhere
 		if task.Done {
-			viewsWithDoneBucket := []*ProjectView{}
-			err = s.
-				Where("project_id = ? AND view_kind = ? AND bucket_configuration_mode = ? AND id != ? AND done_bucket_id != 0",
-					view.ProjectID, ProjectViewKindKanban, BucketConfigurationModeManual, view.ID).
-				Find(&viewsWithDoneBucket)
-			if err != nil {
-				return
-			}
-			for _, v := range viewsWithDoneBucket {
-				newBucket := &TaskBucket{
-					TaskID:        task.ID,
-					ProjectViewID: v.ID,
-					BucketID:      v.DoneBucketID,
-				}
-				err = newBucket.upsert(s)
-				if err != nil {
-					return
-				}
+			if err = syncTaskToOtherDoneBuckets(s, a, task, view, prependInOtherViews); err != nil {
+				return err
 			}
 		}
 	}
@@ -264,6 +247,44 @@ func updateTaskBucket(s *xorm.Session, a web.Auth, b *TaskBucket) (err error) {
 	b.Bucket = bucket
 
 	return
+}
+
+func syncTaskToOtherDoneBuckets(s *xorm.Session, a web.Auth, task *Task, sourceView *ProjectView, prepend bool) error {
+	views := []*ProjectView{}
+	err := s.
+		Where("project_id = ? AND view_kind = ? AND bucket_configuration_mode = ? AND id != ? AND done_bucket_id != 0",
+			sourceView.ProjectID, ProjectViewKindKanban, BucketConfigurationModeManual, sourceView.ID).
+		Find(&views)
+	if err != nil {
+		return err
+	}
+
+	for _, view := range views {
+		bucket := &TaskBucket{
+			TaskID:        task.ID,
+			ProjectViewID: view.ID,
+			BucketID:      view.DoneBucketID,
+		}
+		if prepend {
+			alreadyInDone, err := s.Exist(bucket)
+			if err != nil {
+				return err
+			}
+			if alreadyInDone {
+				continue
+			}
+			tp, err := prependTaskPosition(s, a, task.ID, view.ID)
+			if err != nil {
+				return err
+			}
+			task.Positions = append(task.Positions, tp)
+		}
+		if err := bucket.upsert(s); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // Update is the handler to update a task bucket
@@ -297,7 +318,8 @@ func (b *TaskBucket) Update(s *xorm.Session, a web.Auth) (err error) {
 		return err
 	}
 
-	err = updateTaskBucket(s, a, b)
+	// The active view's drop position is updated separately by the caller.
+	err = updateTaskBucket(s, a, b, true)
 	if err != nil {
 		return err
 	}

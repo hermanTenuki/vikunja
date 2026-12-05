@@ -855,6 +855,96 @@ func TestTask_Update(t *testing.T) {
 	})
 }
 
+func TestTask_UpdateCompletionPosition(t *testing.T) {
+	positions := []struct {
+		name  string
+		first float64
+	}{
+		{
+			name:  "existing done card",
+			first: 100,
+		},
+		{
+			name:  "existing done card with a legacy zero position",
+			first: 0,
+		},
+	}
+	for _, tc := range positions {
+		t.Run(tc.name, func(t *testing.T) {
+			db.LoadAndAssertFixtures(t)
+			s := db.NewSession()
+			defer s.Close()
+
+			u := &user.User{ID: 1}
+			_, err := s.ID(2).Cols("priority").Update(&Task{Priority: 100})
+			require.NoError(t, err)
+			require.NoError(t, upsertTaskPosition(s, &TaskPosition{
+				TaskID:        2,
+				ProjectViewID: 4,
+				Position:      tc.first,
+			}))
+			require.NoError(t, upsertTaskPosition(s, &TaskPosition{
+				TaskID:        1,
+				ProjectViewID: 4,
+				Position:      250,
+			}))
+			task := &Task{
+				ID:   1,
+				Done: true,
+			}
+
+			require.NoError(t, task.updateSingleTask(s, u, []string{"done"}))
+			require.Len(t, task.Positions, 1)
+			assert.Equal(t, int64(4), task.Positions[0].ProjectViewID)
+			assert.Equal(t, tc.first == 0, task.Positions[0].Rebalanced)
+			require.NoError(t, s.Commit())
+
+			read := db.NewReadSession()
+			defer read.Close()
+			board := &TaskCollection{
+				ProjectID:     1,
+				ProjectViewID: 4,
+			}
+			result, _, _, err := board.ReadAll(read, u, "", 1, -1)
+			require.NoError(t, err)
+			var done *Bucket
+			for _, bucket := range result.([]*Bucket) {
+				if bucket.ID == 3 {
+					done = bucket
+					break
+				}
+			}
+			require.NotNil(t, done)
+			require.GreaterOrEqual(t, len(done.Tasks), 2)
+			assert.Equal(t, int64(1), done.Tasks[0].ID)
+			assert.Equal(t, int64(2), done.Tasks[1].ID)
+			assert.Equal(t, int64(100), done.Tasks[1].Priority)
+			assert.InDelta(t, task.Positions[0].Position, done.Tasks[0].Position, 1e-9)
+			assert.Less(t, done.Tasks[0].Position, done.Tasks[1].Position)
+
+			edit := db.NewSession()
+			defer edit.Close()
+			renamed := &Task{
+				ID:    1,
+				Title: "renamed",
+				Positions: []*TaskPosition{{
+					TaskID:        1,
+					ProjectViewID: 4,
+					Position:      333,
+				}},
+			}
+			require.NoError(t, renamed.updateSingleTask(edit, u, []string{"title"}))
+			require.Empty(t, renamed.Positions)
+			require.NoError(t, edit.Commit())
+			db.AssertExists(t, "task_positions", map[string]interface{}{
+				"task_id":         1,
+				"project_view_id": 4,
+				"position":        task.Positions[0].Position,
+			}, false)
+		})
+	}
+}
+
 func TestTask_Delete(t *testing.T) {
 	t.Run("task moved to a forbidden project after the permission check", func(t *testing.T) {
 		db.LoadAndAssertFixtures(t)
@@ -1105,6 +1195,12 @@ func TestUpdateTasksHelper(t *testing.T) {
 	require.Len(t, updated, 1)
 	assert.Equal(t, "helper", updated[0].Title)
 	assert.False(t, updated[0].Done)
+
+	completed, err := updateTasks(s, u, &Task{Done: true}, []int64{10}, []string{"done"})
+	require.NoError(t, err)
+	require.Len(t, completed, 1)
+	assert.True(t, completed[0].Done)
+	assert.Empty(t, completed[0].Positions)
 }
 
 func TestUpdateDone(t *testing.T) {

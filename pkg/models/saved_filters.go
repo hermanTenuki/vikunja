@@ -618,6 +618,13 @@ func addTaskToFilterViews(s *xorm.Session, task *Task, views []filterView, state
 			if err := taskBucket.upsert(s); err != nil {
 				return err
 			}
+			key := viewTask{viewID: fv.view.ID, taskID: task.ID}
+			if task.Done && taskBucket.BucketID == fv.view.DoneBucketID && state.bucketIDs[key] != 0 {
+				if _, err := prependTaskPosition(s, &user.User{ID: fv.filter.OwnerID}, task.ID, fv.view.ID); err != nil {
+					return err
+				}
+				continue
+			}
 		}
 		if taskPosition != nil {
 			taskPositions = append(taskPositions, taskPosition)
