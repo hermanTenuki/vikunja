@@ -1,0 +1,28 @@
+frontend/tests/e2e/task/bucket-select.spec.ts
+  s_45c64b56202d79::t_d73290e14cbd54 153-156
+  s_45c64b56202d79::t_c43b3916400ad6 68-88,95,125-152,157-175,181
+pkg/routes/api/v2/task_bucket.go
+  s_45c64b56202d79::t_a073aa716eb6d1 55
+pkg/models/kanban_task_bucket_test.go
+  s_45c64b56202d79::t_2c5ed0c563e3b0 21,592-609,612-618,621-628,630-667,670-673,676-684,686,689-696,698,711-723,725,727,729,742-743,771,775
+pkg/models/kanban_task_bucket.go
+  s_45c64b56202d79::t_a073aa716eb6d1 347,361,376,397-399,401,404-414,416,420,424
+frontend/src/client/generated/types.gen.ts
+  s_45c64b56202d79::t_ac836180523dcb 9333
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "db33851b36f62ce65da038571e68d9634bc41fdb",
+  "prompts": {},
+  "sessions": {
+    "s_45c64b56202d79": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24848-2dbc-7a93-803f-094fdfdc2444",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
