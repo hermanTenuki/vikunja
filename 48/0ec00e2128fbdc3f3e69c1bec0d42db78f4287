@@ -1,0 +1,32 @@
+frontend/src/views/tasks/TaskDetailView.vue
+  s_3a901f294cd401::t_18d98c92b97260 1576
+frontend/src/components/misc/Dropdown.vue
+  s_3a901f294cd401::t_18d98c92b97260 29,55-56
+frontend/tests/e2e/task/task.spec.ts
+  s_3a901f294cd401::t_3bc65f73a6c414 257,272-280
+  s_3a901f294cd401::t_f459e60276f38e 1833,1835,1853-1862,1901,1903-1909,1970,1972-1975
+frontend/src/components/home/AppHeader.vue
+  s_3a901f294cd401::t_18d98c92b97260 73,115-118,139
+frontend/src/components/home/BottomBanners.vue
+  s_3a901f294cd401::t_18d98c92b97260 36
+frontend/tests/e2e/misc/keyboard-shortcuts.spec.ts
+  s_3a901f294cd401::t_114797c1997653 14,24-30
+  s_3a901f294cd401::t_3bc65f73a6c414 38
+  s_3a901f294cd401::t_f459e60276f38e 13,15-23,31-37,39-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "480ec00e2128fbdc3f3e69c1bec0d42db78f4287",
+  "prompts": {},
+  "sessions": {
+    "s_3a901f294cd401": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2487c-6ad0-7c70-92c1-1b9eb7516240",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
