@@ -268,8 +268,6 @@
 												v-if="canWrite && isTouchDevice"
 												class="handle"
 												@click="openTask(task)"
-												@touchstart.passive="onHandleTouchStart"
-												@touchmove.passive="onHandleTouchMove"
 											/>
 											<KanbanCard
 												class="kanban-card"
@@ -393,12 +391,16 @@ const BucketDraggable = draggableFor<BucketResponse>()
 const TaskDraggable = draggableFor<TaskResponse>()
 
 const projectId = toRef(props, 'projectId')
+const isTouchDevice = typeof window !== 'undefined' && !window.matchMedia('(hover: hover) and (pointer: fine)').matches
+const taskDragHandle = isTouchDevice ? '.handle' : undefined
 
 const DRAG_OPTIONS = {
 	// sortable options
 	animation: 150,
 	ghostClass: 'ghost',
 	dragClass: 'task-dragging',
+	// On touch screens, both nested sortables need cancelable touch events to take over after a long press.
+	...(isTouchDevice ? {supportPointer: false} : {}),
 	delayOnTouchOnly: true,
 	delay: 1000,
 	// With native drag sortable leaves the board to the browser's auto-scroll: Chrome's edge zone is ~20px, Firefox has none.
@@ -512,14 +514,7 @@ const canWrite = computed(() =>
 )
 const canCreateTasks = computed(() => canWrite.value && projectId.value > 0)
 
-const isTouchDevice = ref(false)
-if (typeof window !== 'undefined') {
-	isTouchDevice.value = !window.matchMedia('(hover: hover) and (pointer: fine)').matches
-}
-const taskDragHandle = computed(() => isTouchDevice.value ? '.handle' : undefined)
-
 const router = useRouter()
-const touchStartY = ref(0)
 
 function openTask(task: TaskResponse) {
 	router.push({
@@ -527,22 +522,6 @@ function openTask(task: TaskResponse) {
 		params: {id: task.id},
 		state: {backdropView: router.currentRoute.value.fullPath},
 	})
-}
-
-function onHandleTouchStart(e: TouchEvent) {
-	touchStartY.value = e.touches[0].clientY
-}
-
-function onHandleTouchMove(e: TouchEvent) {
-	if (drag.value) return
-
-	const currentY = e.touches[0].clientY
-	const deltaY = touchStartY.value - currentY
-	const scrollContainer = (e.target as HTMLElement).closest('.tasks') as HTMLElement | null
-	if (scrollContainer) {
-		scrollContainer.scrollTop += deltaY
-		touchStartY.value = currentY
-	}
 }
 
 const boardParams = computed(() => ({...params.value, filter_timezone: authStore.settings.timezone}))
@@ -1046,7 +1025,6 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 				inset: 0;
 				z-index: 1;
 				opacity: 0;
-				touch-action: none;
 				-webkit-touch-callout: none;
 				user-select: none;
 			}

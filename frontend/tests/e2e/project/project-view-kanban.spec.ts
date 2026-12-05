@@ -1,4 +1,5 @@
 import {readFile} from 'node:fs/promises'
+import type {CDPSession} from '@playwright/test'
 import {test, expect} from '../../support/fixtures'
 import {BucketFactory} from '../../factories/bucket'
 import {ProjectFactory} from '../../factories/project'
@@ -49,6 +50,23 @@ async function createTaskWithBuckets(buckets, count = 1) {
 	}
 
 	return data
+}
+
+type TouchPoint = {
+	x: number,
+	y: number,
+}
+
+async function moveTouch(cdp: CDPSession, from: TouchPoint, to: TouchPoint) {
+	for (let step = 1; step <= 10; step++) {
+		await cdp.send('Input.dispatchTouchEvent', {
+			type: 'touchMove',
+			touchPoints: [{
+				x: from.x + (to.x - from.x) * step / 10,
+				y: from.y + (to.y - from.y) * step / 10,
+			}],
+		})
+	}
 }
 
 test.describe('Project View Kanban', () => {
@@ -230,6 +248,142 @@ test.describe('Project View Kanban', () => {
 		await expect(page.locator('.kanban .bucket:nth-child(1) .tasks')).not.toContainText(tasks[0].title)
 		await page.reload()
 		await expect(page.locator('.kanban .bucket:nth-child(2) .tasks')).toContainText(tasks[0].title)
+	})
+
+	test.describe('Touch gestures', () => {
+		test.use({
+			hasTouch: true,
+			isMobile: true,
+			viewport: {
+				width: 390,
+				height: 600,
+			},
+		})
+
+		test('Keeps scrolling a column after lifting a finger', async ({authenticatedPage: page}) => {
+			await createTaskWithBuckets(buckets, 25)
+			await page.goto('/projects/1/4')
+
+			const board = page.locator('.kanban')
+			const list = board.locator('.bucket .tasks').first()
+			const card = list.locator('.task-item').nth(3)
+			await expect(card).toBeInViewport()
+			await expect(page.locator('.vikunja-loading')).toBeHidden()
+			await list.evaluate(el => {
+				el.addEventListener('touchend', () => {
+					el.dataset.scrollAtRelease = String(el.scrollTop)
+				}, {once: true})
+			})
+
+			const cdp = await page.context().newCDPSession(page)
+			const box = (await card.boundingBox())!
+			const start = {
+				x: box.x + box.width / 2,
+				y: box.y + box.height / 2,
+			}
+			await cdp.send('Input.dispatchTouchEvent', {
+				type: 'touchStart',
+				touchPoints: [start],
+			})
+			await moveTouch(cdp, start, {
+				...start,
+				y: start.y - 155,
+			})
+			await cdp.send('Input.dispatchTouchEvent', {
+				type: 'touchEnd',
+				touchPoints: [],
+			})
+
+			await expect(list).toHaveAttribute('data-scroll-at-release', /[1-9]/)
+			const scrollAtRelease = Number(await list.getAttribute('data-scroll-at-release'))
+			await expect.poll(() => list.evaluate(el => el.scrollTop)).toBeGreaterThan(scrollAtRelease + 25)
+			await expect(board).not.toHaveClass(/is-dragging/)
+			await expect(page).toHaveURL(/\/projects\/1\/4$/)
+		})
+
+		test('Swipes across columns starting on a card', async ({authenticatedPage: page}) => {
+			await createTaskWithBuckets(buckets, 15)
+			await page.goto('/projects/1/4')
+
+			const board = page.locator('.kanban')
+			const card = board.locator('.task-item').first()
+			await expect(card).toBeInViewport()
+			await expect(page.locator('.vikunja-loading')).toBeHidden()
+			const box = (await card.boundingBox())!
+			const start = {
+				x: box.x + box.width * 0.85,
+				y: box.y + box.height / 2,
+			}
+			const cdp = await page.context().newCDPSession(page)
+			await cdp.send('Input.dispatchTouchEvent', {
+				type: 'touchStart',
+				touchPoints: [start],
+			})
+			await moveTouch(cdp, start, {
+				...start,
+				x: start.x - 220,
+			})
+			await cdp.send('Input.dispatchTouchEvent', {
+				type: 'touchEnd',
+				touchPoints: [],
+			})
+			await expect.poll(() => board.evaluate(el => el.scrollLeft)).toBeGreaterThan(100)
+			await expect(board).not.toHaveClass(/is-dragging/)
+			await expect(page).toHaveURL(/\/projects\/1\/4$/)
+		})
+
+		test('Moves a held card and opens it on a tap', async ({authenticatedPage: page}) => {
+			await page.setViewportSize({
+				width: 820,
+				height: 680,
+			})
+			const [task] = await createTaskWithBuckets(buckets)
+			await page.goto('/projects/1/4')
+
+			const board = page.locator('.kanban')
+			const card = board.locator(`[data-task-id="${task.id}"]`).first()
+			await expect(card).toBeInViewport()
+			await card.tap()
+			await expect(page).toHaveURL(new RegExp(`/tasks/${task.id}$`))
+			await page.goto('/projects/1/4')
+			await expect(card).toBeInViewport()
+			await expect(page.locator('.vikunja-loading')).toBeHidden()
+
+			const target = board.locator('.bucket:nth-child(2) .tasks')
+			const sourceBox = (await card.boundingBox())!
+			const targetBox = (await target.boundingBox())!
+			const start = {
+				x: sourceBox.x + sourceBox.width / 2,
+				y: sourceBox.y + sourceBox.height / 2,
+			}
+			const end = {
+				x: targetBox.x + targetBox.width / 2,
+				y: targetBox.y + 10,
+			}
+			const cdp = await page.context().newCDPSession(page)
+			await cdp.send('Input.dispatchTouchEvent', {
+				type: 'touchStart',
+				touchPoints: [start],
+			})
+			// Sortable marks the card as chosen after the long-press delay.
+			await expect(card).toHaveClass(/sortable-chosen/)
+			await moveTouch(cdp, start, end)
+			await expect(board).toHaveClass(/is-dragging/)
+			const move = page.waitForResponse(response =>
+				response.request().method() === 'PUT'
+				&& new URL(response.url()).pathname.endsWith(`/views/4/buckets/${buckets[1].id}/tasks`),
+			)
+			await cdp.send('Input.dispatchTouchEvent', {
+				type: 'touchEnd',
+				touchPoints: [],
+			})
+
+			expect((await move).ok()).toBe(true)
+			await expect(target).toContainText(task.title)
+			await expect(board).not.toHaveClass(/is-dragging/)
+			await page.reload()
+			await expect(target).toContainText(task.title)
+		})
 	})
 
 	test('Expands a collapsed bucket while dragging a task over it', async ({authenticatedPage: page}) => {
