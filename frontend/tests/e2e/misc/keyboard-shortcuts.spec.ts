@@ -10,6 +10,37 @@ async function pressLayoutKey(page: Page, init: KeyboardEventInit) {
 }
 
 test.describe('Keyboard layouts', () => {
+	for (const width of [1280, 375]) {
+		test(`opens help with ? and from the profile menu at ${width}px`, async ({authenticatedPage: page}) => {
+			await page.setViewportSize({
+				width,
+				height: 800,
+			})
+			await page.goto('/')
+			const profileMenu = page.locator('.navbar .username-dropdown-trigger')
+			await expect(profileMenu).toHaveAttribute('aria-expanded', 'false')
+
+			const help = page.locator('.keyboard-shortcuts')
+			const quickAdd = page.getByRole('textbox', {name: 'Add a task…'})
+			await quickAdd.focus()
+			await page.keyboard.press('?')
+			await expect(quickAdd).toHaveValue('?')
+			await expect(help).not.toBeVisible()
+
+			await page.locator('#main-content').focus()
+			await page.keyboard.press('?')
+			await expect(help).toBeVisible()
+			await page.keyboard.press('Escape')
+			await expect(help).not.toBeVisible()
+			await expect(profileMenu).toHaveAttribute('aria-expanded', 'false')
+
+			await profileMenu.click()
+			await page.locator('.navbar').getByRole('button', {name: 'Keyboard Shortcuts', exact: true}).click()
+			await expect(help).toBeVisible()
+			await expect(page.locator('.keyboard-shortcuts-button')).toHaveCount(0)
+		})
+	}
+
 	test('opens help with a Danish question mark, but not underscore', async ({authenticatedPage: page}) => {
 		await page.goto('/')
 		await expect(page.locator('.menu-container')).toBeVisible()

@@ -254,6 +254,7 @@ test.describe('Task', () => {
 			const tasks = await TaskFactory.create(1, {
 				id: 1,
 				project_id: projects[0].id,
+				description: '<p>A long task description to make the card scroll.</p>'.repeat(50),
 			})
 			// Task must be in a bucket to appear in kanban view
 			await TaskBucketFactory.create(1, {
@@ -268,7 +269,15 @@ test.describe('Task', () => {
 			const taskLocator = page.locator('.kanban-view .tasks .task').first()
 			await expect(taskLocator).toBeVisible({timeout: 10000})
 			await taskLocator.click()
-			await expect(page.locator('.task-view .back-button')).not.toBeVisible()
+			const taskDialog = page.locator('dialog[open].task-detail-view-modal')
+			await expect(taskDialog).toBeVisible()
+			await expect(taskDialog.locator('.task-view .back-button')).not.toBeVisible()
+
+			const scrollButton = taskDialog.getByRole('button', {name: 'Scroll to bottom'})
+			await expect(scrollButton).toHaveCSS('inset-block-end', '12px')
+			await scrollButton.click()
+			await expect(taskDialog.locator('.content-bottom-marker')).toBeInViewport()
+			await expect(scrollButton).not.toBeVisible()
 		})
 
 		test('Shows a 404 page for nonexisting tasks', async ({authenticatedPage: page}) => {
@@ -1821,8 +1830,9 @@ ${Array(30).fill('<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Se
 			await page.waitForFunction(() => window.scrollY <= 5)
 
 			// The scroll-to-bottom button should be visible when not at bottom
-			const scrollButton = page.locator('.scroll-to-comments-button')
+			const scrollButton = page.getByRole('button', {name: 'Scroll to bottom'})
 			await expect(scrollButton).toBeVisible({timeout: 5000})
+			await expect(scrollButton).toHaveCSS('inset-block-end', '12px')
 
 			// Click the button to scroll to bottom
 			await scrollButton.click()
@@ -1840,6 +1850,16 @@ ${Array(30).fill('<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Se
 		})
 
 		test('Shows scroll-to-bottom button with long comments', async ({authenticatedPage: page}) => {
+			await page.route('**/api/v2/info', async route => {
+				const response = await route.fetch()
+				await route.fulfill({
+					response,
+					json: {
+						...await response.json(),
+						demo_mode_enabled: true,
+					},
+				})
+			})
 			const tasks = await TaskFactory.create(1, {
 				id: 1,
 				description: 'Short description',
@@ -1878,8 +1898,15 @@ Everything looks good!
 			await page.waitForFunction(() => window.scrollY <= 5)
 
 			// The scroll-to-bottom button should be visible
-			const scrollButton = page.locator('.scroll-to-comments-button')
+			const scrollButton = page.getByRole('button', {name: 'Scroll to bottom'})
 			await expect(scrollButton).toBeVisible({timeout: 5000})
+			const banner = page.locator('.demo-mode-banner')
+			await expect(banner).toBeVisible()
+			await expect.poll(async () => {
+				const bannerTop = await banner.evaluate(el => el.getBoundingClientRect().top)
+				const buttonBottom = await scrollButton.evaluate(el => el.getBoundingClientRect().bottom)
+				return bannerTop - buttonBottom
+			}).toBeCloseTo(12, 0)
 
 			// Click the button to scroll to bottom
 			await scrollButton.click()
@@ -1940,7 +1967,12 @@ Everything looks good!
 
 			// The scroll-to-bottom button should be hidden on mobile (CSS hides it)
 			const scrollButton = page.locator('.scroll-to-comments-button')
+			await expect(scrollButton).toHaveCount(1)
 			await expect(scrollButton).not.toBeVisible({timeout: 3000})
+			const bottomMarker = page.locator('.content-bottom-marker')
+			await expect(bottomMarker).not.toBeInViewport()
+			await bottomMarker.scrollIntoViewIfNeeded()
+			await expect(bottomMarker).toBeInViewport()
 		})
 	})
 

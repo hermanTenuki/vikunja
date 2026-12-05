@@ -33,7 +33,7 @@ useMutationObserver(stack, measure, {childList: true, subtree: true})
 watch([viewportWidth, viewportHeight], measure)
 onScopeDispose(() => bottomBannerRects.value = [])
 
-// For floating controls pinned to the end edge (keyboard shortcuts, scroll buttons).
+// Measure banners that can overlap the task scroll button or the kanban footer.
 const EDGE_ZONE = 64
 const isRtl = useIsRtl()
 const endOffset = useBottomBannersOffset(() => isRtl.value

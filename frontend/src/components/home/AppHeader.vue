@@ -70,7 +70,7 @@
 			<TimerBadge />
 			<OpenQuickActions />
 			<Notifications />
-			<Dropdown>
+			<Dropdown eager>
 				<template #trigger="{ toggleOpen, open }">
 					<BaseButton
 						class="username-dropdown-trigger"
@@ -112,7 +112,10 @@
 				>
 					{{ link.text }}
 				</DropdownItem>
-				<DropdownItem @click="baseStore.setKeyboardShortcutsActive(true)">
+				<DropdownItem
+					v-shortcut="SHORTCUTS.showKeyboardShortcuts"
+					@click="baseStore.setKeyboardShortcutsActive(true)"
+				>
 					{{ $t('keyboardShortcuts.title') }}
 				</DropdownItem>
 				<DropdownItem :to="{ name: 'about' }">
@@ -133,6 +136,7 @@ import { useI18n } from 'vue-i18n'
 
 import { PERMISSIONS as Permissions } from '@/constants/permissions'
 import { PRO_FEATURE } from '@/constants/proFeatures'
+import { SHORTCUTS } from '@/constants/shortcuts'
 
 import ProjectSettingsDropdown from '@/components/project/ProjectSettingsDropdown.vue'
 import Dropdown from '@/components/misc/Dropdown.vue'

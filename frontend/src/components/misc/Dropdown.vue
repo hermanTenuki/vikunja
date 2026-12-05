@@ -26,7 +26,7 @@
 
 		<CustomTransition name="fade">
 			<div
-				v-if="initialMount || open"
+				v-if="eager || initialMount || open"
 				v-show="open"
 				ref="dropdownMenu"
 				class="dropdown-menu"
@@ -52,6 +52,8 @@ import BaseButton from '@/components/base/BaseButton.vue'
 defineProps({
 	triggerIcon: {type: [String, Array, Object] as PropType<IconProp>, default: 'ellipsis-h'},
 	triggerLabel: {type: String, default: undefined},
+	// Mount menu items with shortcuts before the menu is first opened.
+	eager: Boolean,
 })
 
 const emit = defineEmits<{

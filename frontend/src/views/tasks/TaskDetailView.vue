@@ -1573,8 +1573,7 @@ h2 .button {
 
 .scroll-to-comments-button {
 	position: fixed;
-	// Position above the keyboard shortcuts button (which is at bottom: calc(1rem - 4px))
-	inset-block-end: calc(var(--bottom-banners-end-height, 0px) + 2.5rem);
+	inset-block-end: calc(var(--bottom-banners-end-height, 0px) + .75rem);
 	inset-inline-end: .75rem;
 	z-index: 10;
 	inline-size: 2rem;
@@ -1596,7 +1595,6 @@ h2 .button {
 	}
 
 	@media screen and (max-width: $tablet) {
-		// Hide on mobile since keyboard shortcuts button is also hidden
 		display: none;
 	}
 }

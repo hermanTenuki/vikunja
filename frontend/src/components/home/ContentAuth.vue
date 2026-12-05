@@ -62,15 +62,6 @@
 						@close="closeModal()"
 					/>
 				</Modal>
-
-				<BaseButton
-					v-shortcut="SHORTCUTS.showKeyboardShortcuts"
-					class="keyboard-shortcuts-button d-print-none"
-					@click="showKeyboardShortcuts()"
-				>
-					<span class="is-sr-only">{{ $t('keyboardShortcuts.title') }}</span>
-					<Icon icon="keyboard" />
-				</BaseButton>
 			</main>
 		</div>
 	</div>
@@ -80,7 +71,6 @@
 import {watch, computed, onBeforeUnmount} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 
-import {SHORTCUTS} from '@/constants/shortcuts'
 import Navigation from '@/components/home/Navigation.vue'
 import QuickActions from '@/components/quick-actions/QuickActions.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -107,10 +97,6 @@ const baseStore = useBaseStore()
 const background = computed(() => baseStore.background)
 const blurHash = computed(() => baseStore.blurHash)
 const menuActive = computed(() => baseStore.menuActive)
-
-function showKeyboardShortcuts() {
-	baseStore.setKeyboardShortcutsActive(true)
-}
 
 const route = useRoute()
 const router = useRouter()
@@ -251,19 +237,6 @@ onBeforeUnmount(() => {
 	@media screen and (max-width: $tablet) {
 		display: block;
 		opacity: 1;
-	}
-}
-
-.keyboard-shortcuts-button {
-	position: fixed;
-	inset-block-end: calc(var(--bottom-banners-end-height, 0px) + 1rem - 4px);
-	inset-inline-end: 1rem;
-	z-index: 4500; // The modal has a z-index of 4000
-	color: var(--grey-500);
-	transition: color $transition;
-
-	@media screen and (max-width: $tablet) {
-		display: none;
 	}
 }
 
