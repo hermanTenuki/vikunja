@@ -20,16 +20,6 @@
 				:start-date="card.task.start_date!"
 				:days="sleepDays"
 			/>
-			<span
-				v-else-if="timeInBucket"
-				v-tooltip="timeInBucketTooltip"
-				class="home-attention-card__age"
-				:class="`is-${ageLevel}`"
-				data-cy="homeAttentionAge"
-			>
-				<Icon icon="clock" />
-				{{ timeInBucket }}
-			</span>
 		</span>
 		<span class="home-attention-card__title">{{ card.task.title }}</span>
 		<span class="home-attention-card__footer">
@@ -45,6 +35,17 @@
 			/>
 			<ChecklistSummary :task="card.task" />
 			<CommentCount :task="card.task" />
+			<span
+				v-if="sleepDays === 0 && timeInBucket"
+				v-tooltip="timeInBucketTooltip"
+				class="icon home-attention-card__age"
+				data-cy="homeAttentionAge"
+				role="img"
+				:aria-label="timeInBucketTooltip"
+			>
+				<Icon :icon="['far', 'clock']" />
+				{{ timeInBucket }}
+			</span>
 		</span>
 	</RouterLink>
 </template>
@@ -62,7 +63,6 @@ import CommentCount from '@/components/tasks/partials/CommentCount.vue'
 
 import {useGlobalNow} from '@/composables/useGlobalNow'
 import type {AttentionCard} from '@/composables/useHomeBoards'
-import {bucketAgeLevel} from '@/helpers/bucketAgeLevel'
 import {taskDueLevel} from '@/helpers/taskDueLevel'
 import {taskSleepDays} from '@/helpers/taskSleep'
 import {formatDateLong} from '@/helpers/time/formatDate'
@@ -82,8 +82,6 @@ const timeInBucket = computed(() => enteredAt.value
 const timeInBucketTooltip = computed(() => enteredAt.value
 	? t('project.kanban.timeInBucket', {date: formatDateLong(enteredAt.value)})
 	: '')
-const ageLevel = computed(() => bucketAgeLevel(enteredAt.value, now.value))
-
 const sleepDays = computed(() => taskSleepDays(props.card.task, now.value))
 
 const dueLevel = computed(() => taskDueLevel(props.card.task, now.value))
@@ -139,19 +137,14 @@ const dueLevel = computed(() => taskDueLevel(props.card.task, now.value))
 }
 
 .home-attention-card__age {
+	gap: .25rem;
+	inline-size: auto;
 	margin-inline-start: auto;
+	padding: 0 .5rem;
+	border-radius: $radius;
+	background: var(--grey-100);
+	font-size: .75rem;
 	white-space: nowrap;
-	color: var(--text-muted);
-
-	&.is-warning {
-		color: var(--warning);
-		font-weight: 600;
-	}
-
-	&.is-danger {
-		color: var(--danger-text);
-		font-weight: 600;
-	}
 }
 
 .home-attention-card__title {

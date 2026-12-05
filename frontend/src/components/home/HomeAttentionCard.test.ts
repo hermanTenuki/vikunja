@@ -76,17 +76,15 @@ describe('HomeAttentionCard', () => {
 	})
 
 	it.each([
-		[13, null],
-		[14, 'is-warning'],
-		[29, 'is-warning'],
-		[30, 'is-danger'],
-	])('marks a card that entered its bucket %i days ago with %s', (days, level) => {
+		[13, '1 wk'],
+		[14, '2 wks'],
+		[30, '1 mth'],
+	])('shows the duration in the footer after %i days in a bucket', (days, duration) => {
 		const wrapper = mountCard(buildCard({bucket_entered_at: daysAgo(days)}))
 
-		const age = wrapper.find('[data-cy="homeAttentionAge"]')
-		expect(age.exists()).toBe(true)
-		expect(age.classes('is-warning')).toBe(level === 'is-warning')
-		expect(age.classes('is-danger')).toBe(level === 'is-danger')
+		const age = wrapper.get('.home-attention-card__footer [data-cy="homeAttentionAge"]')
+		expect(age.text()).toBe(duration)
+		expect(age.attributes('aria-label')).toContain('In this bucket since')
 	})
 
 	it('shows no time in bucket without bucket_entered_at', () => {
