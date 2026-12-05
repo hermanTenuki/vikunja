@@ -22,6 +22,7 @@ import {TASK_REPEAT_MODES} from '@/types/IRepeatMode'
 import {useAuthStore} from '@/stores/auth'
 import {queryClient} from '@/client/queryClient'
 import {accountKeys} from '@/client/queries/account'
+import {PRIORITY_LEVELS} from '@/constants/priorities'
 
 describe('task domain helpers', () => {
 	beforeEach(() => {
@@ -188,7 +189,7 @@ describe('task domain helpers', () => {
 		).toMatchObject({
 			title: '*label',
 			project_id: 1,
-			priority: 0,
+			priority: PRIORITY_LEVELS.MEDIUM,
 			repeat_after: 0,
 			repeat_mode: 0,
 			labels: [],

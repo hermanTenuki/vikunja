@@ -19,7 +19,11 @@ test.describe('Project View List', () => {
 		await expect(page.locator('.has-text-centered.has-text-grey.is-italic').filter({hasText: 'This project is currently empty.'})).toBeVisible()
 	})
 
-	test('Should create a new task', async ({authenticatedPage: page}) => {
+	test('Should create a task with the default priority and allow clearing it', async ({
+		authenticatedPage: page,
+		apiContext,
+		userToken,
+	}) => {
 		await createProjects(1)
 		await BucketFactory.create(2, {
 			project_view_id: 4,
@@ -35,6 +39,20 @@ test.describe('Project View List', () => {
 		await expect(page).toHaveURL(/\/tasks\/\d+$/)
 		await expect(page.locator('.task-view .heading')).toContainText(newTaskTitle)
 
+		await page.reload()
+		const priority = page.getByRole('button', {name: 'Priority: High', exact: true})
+		await expect(priority).toBeVisible()
+		await priority.click()
+		const taskPath = new URL(page.url()).pathname.slice(1)
+		const saved = page.waitForResponse(response =>
+			new URL(response.url()).pathname.endsWith(`/${taskPath}`) && response.request().method() === 'PATCH',
+		)
+		await page.getByRole('button', {name: 'Unset', exact: true}).click()
+		expect((await saved).ok()).toBe(true)
+		const response = await apiContext.get(taskPath, {headers: {Authorization: `Bearer ${userToken}`}})
+		expect(response.ok()).toBe(true)
+		expect(await response.json()).toMatchObject({priority: 0})
+
 		await page.goBack()
 		await expect(page.locator('.tasks')).toContainText(newTaskTitle)
 	})
@@ -48,7 +66,8 @@ test.describe('Project View List', () => {
 		const titles = ['first multi task', 'second multi task', 'third multi task', 'fourth multi task']
 
 		await page.goto('/projects/1/1')
-		await page.locator('.task-add textarea').fill(titles.join('\n'))
+		const input = [titles[0], `${titles[1]} !0`, `${titles[2]} !5`, titles[3]]
+		await page.locator('.task-add textarea').fill(input.join('\n'))
 		await page.locator('.task-add textarea').press('Enter')
 
 		await expect(page.locator('.tasks')).toContainText(titles[3])
@@ -59,6 +78,11 @@ test.describe('Project View List', () => {
 		// The order must survive a reload, not only hold in memory
 		await page.reload()
 		await expect(page.locator('.tasks .task .tasktext')).toContainText(titles)
+		const tasks = page.locator('.tasks .task')
+		await expect(tasks.nth(0).locator('.priority-label')).toHaveText('High')
+		await expect(tasks.nth(1).locator('.priority-label')).toHaveCount(0)
+		await expect(tasks.nth(2).locator('.priority-label')).toHaveText('DO NOW')
+		await expect(tasks.nth(3).locator('.priority-label')).toHaveText('High')
 	})
 
 	test('Should create subtasks from indented multiline input', async ({authenticatedPage: page}) => {

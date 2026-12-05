@@ -5,6 +5,7 @@ import {REMINDER_PERIOD_RELATIVE_TO_TYPES} from '@/types/IReminderPeriodRelative
 import {secondsToPeriod, periodToSeconds} from '@/helpers/time/period'
 import {getDateWithTime} from '@/helpers/time/getDateWithTime'
 import {cleanupItemText, PREFIXES, type ParsedTaskText, type PrefixMode} from '@/modules/quickAddMagic'
+import {PRIORITY_LEVELS} from '@/constants/priorities'
 
 export function createTaskDraft(data: Partial<Task> = {}) {
 	return {
@@ -188,7 +189,8 @@ export function buildQuickAddTask(
 	assignees: (User & {match: string})[],
 	defaults?: readonly TaskReminder[],
 ): Task {
-	if (!parsed.text) return createTaskDraft(input)
+	const defaultPriority = input.priority ?? PRIORITY_LEVELS.MEDIUM
+	if (!parsed.text) return createTaskDraft({...input, priority: defaultPriority})
 	const title = prefixes?.assignee
 		? cleanupItemText(parsed.text, assignees.map(user => user.match), prefixes.assignee)
 		: parsed.text
@@ -198,7 +200,7 @@ export function buildQuickAddTask(
 		...input,
 		title,
 		due_date: dueDate,
-		priority: parsed.priority ?? 0,
+		priority: parsed.priority ?? defaultPriority,
 		assignees: assignees.map(({match: _match, ...user}) => user),
 		repeat_after: repeatAfterToSeconds(parsed.repeats),
 		repeat_mode: parsed.repeats?.type === REPEAT_TYPES.Months && parsed.repeats.amount === 1

@@ -83,6 +83,7 @@ import GanttChart from '@/components/gantt/GanttChart.vue'
 import {useGanttFilters} from '../../../views/project/helpers/useGanttFilters'
 import {useOpenCreatedTask} from '@/composables/useOpenCreatedTask'
 import {PERMISSIONS} from '@/constants/permissions'
+import {PRIORITY_LEVELS} from '@/constants/priorities'
 
 import type {DateISO} from '@/types/DateISO'
 import type {Task as ITask} from '@/client/generated'
@@ -128,6 +129,7 @@ async function addGanttTask(title: ITask['title']) {
 	const task = await addTask({
 		title,
 		project_id: filters.value.projectId,
+		priority: PRIORITY_LEVELS.MEDIUM,
 		start_date: defaultTaskStartDate,
 		end_date: defaultTaskEndDate,
 	})

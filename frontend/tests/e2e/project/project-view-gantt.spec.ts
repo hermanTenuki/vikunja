@@ -86,6 +86,21 @@ test.describe('Project View Gantt', () => {
 		await expect(page.locator('.gantt-rows')).toContainText(tasks[0].title)
 	})
 
+	test('Creates a Gantt task with the default priority', async ({authenticatedPage: page}) => {
+		await ProjectFactory.create(1)
+		await ProjectViewFactory.create(1, {id: 2, project_id: 1, view_kind: 1})
+		await page.goto('/projects/1/2')
+
+		await page.getByRole('button', {name: 'Create a task', exact: true}).click()
+		const input = page.locator('.add-new-task input')
+		await input.fill('Plan the release')
+		await input.press('Enter')
+
+		await expect(page).toHaveURL(/\/tasks\/\d+$/)
+		await page.reload()
+		await expect(page.getByRole('button', {name: 'Priority: High', exact: true})).toBeVisible()
+	})
+
 	test('Drags a task around', async ({authenticatedPage: page}) => {
 		await ProjectFactory.create(1)
 		await ProjectViewFactory.create(1, {id: 2, project_id: 1, view_kind: 1})

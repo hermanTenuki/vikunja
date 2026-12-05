@@ -169,6 +169,8 @@ test.describe('Project View Kanban', () => {
 		await expect(page).toHaveURL(/\/tasks\/\d+$/)
 		await expect(page.locator('.modal-content .task-view .heading')).toContainText('New Task')
 		await expect(bucket.locator('.tasks')).toContainText('New Task')
+		await page.reload()
+		await expect(page.getByRole('button', {name: 'Priority: High', exact: true})).toBeVisible()
 	})
 
 	test('Adds a new task to the bottom of its bucket', async ({authenticatedPage: page}) => {
