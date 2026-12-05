@@ -1,0 +1,21 @@
+frontend/src/components/tasks/partials/Heading.vue
+  s_311729d417b78f::t_343459bc9f9a92 11,14-16
+frontend/tests/e2e/project/project-view-kanban.spec.ts
+  s_311729d417b78f::t_bf7f480a606fb7 737-744,750-752,754-759,763
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4df25f87770469807e23844f7d48a44eac0782bd",
+  "prompts": {},
+  "sessions": {
+    "s_311729d417b78f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24840-bd89-7322-918f-95cb90859b3a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
