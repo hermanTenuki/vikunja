@@ -24,6 +24,7 @@
 		</Message>
 		<AddTask
 			class="is-max-width-desktop home-add-task"
+			:autofocus="autofocusQuickAdd"
 			@tasksAdded="updateTaskKey"
 		/>
 		<template v-if="labelIds">
@@ -64,6 +65,7 @@ import {useAuthStore} from '@/stores/auth'
 import {useBaseStore} from '@/stores/base'
 
 const salutation = useDaytimeSalutation()
+const autofocusQuickAdd = !window.matchMedia('(pointer: coarse)').matches
 
 const authStore = useAuthStore()
 const projectList = useProjects()

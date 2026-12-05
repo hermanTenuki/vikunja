@@ -189,14 +189,14 @@ test.describe('Home Page Task Overview', () => {
 
 		const newTaskTitle = 'New Task'
 		const addTaskInput = page.locator('.add-task-textarea')
-		await expect(addTaskInput).toBeVisible()
-		await addTaskInput.fill(newTaskTitle)
+		await expect(addTaskInput).toBeFocused()
+		await page.keyboard.type(newTaskTitle)
 		const createTaskPromise = page.waitForResponse(response =>
 			response.url().includes('/api/v2/projects/') &&
 			response.url().includes('/tasks/bulk') &&
 			response.request().method() === 'POST',
 		)
-		await addTaskInput.press('Enter')
+		await page.keyboard.press('Enter')
 		await createTaskPromise
 
 		await expect(page).toHaveURL(/\/tasks\/\d+$/)
@@ -240,5 +240,27 @@ test.describe('Home Page Task Overview', () => {
 		await expect(page.locator('[data-cy="homeTaskSection"]')).toBeVisible()
 		await expect(page.locator('.home.app-content .content')).not.toContainText('You can create a new project for your new tasks:')
 		await expect(page.locator('.home.app-content .content')).not.toContainText('Or import your projects and tasks from other services into Vikunja:')
+	})
+})
+
+test.describe('Home page quick add on a tablet', () => {
+	test.use({
+		hasTouch: true,
+		viewport: {
+			width: 1024,
+			height: 768,
+		},
+	})
+
+	test('Should only focus the quick-add input after a tap', async ({authenticatedPage: page}) => {
+		await page.goto('/')
+
+		const addTaskInput = page.locator('.home-add-task .add-task-textarea')
+		await expect(addTaskInput).toBeVisible()
+		expect(await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches)).toBe(true)
+		await expect(addTaskInput).not.toBeFocused()
+
+		await addTaskInput.tap()
+		await expect(addTaskInput).toBeFocused()
 	})
 })
