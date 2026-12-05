@@ -98,6 +98,18 @@
 											class="is-sr-only"
 										>{{ $t('project.kanban.bucketLimitReachedShort') }}</span>
 									</span>
+									<BaseButton
+										v-if="canCreateTasks && bucketIndex === 0 && !collapsedBuckets[bucket.id]"
+										ref="addTaskButton"
+										class="bucket-add-task"
+										:aria-label="$t('project.kanban.addTask')"
+										:aria-expanded="showNewTaskInput === bucket.id"
+										:aria-disabled="initialLoading || taskLoading || isBucketFull(bucket)"
+										:title="$t(isBucketFull(bucket) ? 'project.kanban.bucketLimitReached' : 'project.kanban.addTask')"
+										@click.stop="showNewTaskInput = bucket.id"
+									>
+										<Icon icon="plus" />
+									</BaseButton>
 									<Dropdown
 										v-if="canWrite && !collapsedBuckets[bucket.id]"
 										class="is-right options"
@@ -194,6 +206,36 @@
 									</Dropdown>
 								</div>
 
+								<div
+									v-if="canCreateTasks && bucketIndex === 0 && !collapsedBuckets[bucket.id]
+										&& showNewTaskInput === bucket.id"
+									class="bucket-task-input"
+								>
+									<div
+										class="control"
+										:class="{'is-loading': showTaskLoading}"
+									>
+										<input
+											v-model="newTaskText"
+											v-focus.always
+											class="input"
+											:readonly="initialLoading || taskLoading"
+											:placeholder="$t('project.kanban.addTaskPlaceholder')"
+											type="text"
+											@focusout="closeNewTaskInput"
+											@focusin="newTaskInputFocused = true"
+											@keyup.enter="addTaskToBucket(bucket.id)"
+											@keydown.esc.stop="closeNewTaskInput(); addTaskButton?.focus()"
+										>
+									</div>
+									<p
+										v-if="newTaskError[bucket.id] && newTaskText === ''"
+										class="help is-danger"
+									>
+										{{ $t('project.create.addTitleRequired') }}
+									</p>
+								</div>
+
 								<TaskDraggable
 									v-bind="taskDragOptions"
 									:handle="taskDragHandle"
@@ -209,56 +251,6 @@
 									@start="handleTaskDragStart"
 									@end="updateTaskPosition"
 								>
-									<template #footer>
-										<li
-											v-if="canCreateTasks"
-											class="bucket-footer"
-										>
-											<div
-												v-if="showNewTaskInput === bucket.id"
-												class="field"
-											>
-												<div
-													class="control"
-													:class="{'is-loading': showTaskLoading}"
-												>
-													<input
-														v-model="newTaskText"
-														v-focus.always
-														class="input"
-														:disabled="initialLoading || taskLoading || undefined"
-														:placeholder="$t('project.kanban.addTaskPlaceholder')"
-														type="text"
-														@focusout="toggleShowNewTaskInput(bucket.id)"
-														@focusin="() => newTaskInputFocused = true"
-														@keyup.enter="addTaskToBucket(bucket.id)"
-														@keyup.esc="toggleShowNewTaskInput(bucket.id)"
-													>
-												</div>
-												<p
-													v-if="newTaskError[bucket.id] && newTaskText === ''"
-													class="help is-danger"
-												>
-													{{ $t('project.create.addTitleRequired') }}
-												</p>
-											</div>
-											<XButton
-												v-else
-												v-tooltip="isBucketFull(bucket) ? $t('project.kanban.bucketLimitReached') : ''"
-												class="is-fullwidth has-text-centered"
-												:shadow="false"
-												icon="plus"
-												variant="secondary"
-												:disabled="isBucketFull(bucket)"
-												@click="toggleShowNewTaskInput(bucket.id)"
-											>
-												{{
-													bucket.tasks.length === 0 ? $t('project.kanban.addTask') : $t('project.kanban.addAnotherTask')
-												}}
-											</XButton>
-										</li>
-									</template>
-
 									<template #item="{element: task}">
 										<li
 											class="task-item"
@@ -361,6 +353,7 @@ import {useTaskDragState} from '@/composables/useTaskDragState'
 import {useAuthStore} from '@/stores/auth'
 import {useHomeBucketMarks} from '@/composables/useHomeBucketMarks'
 
+import BaseButton from '@/components/base/BaseButton.vue'
 import ProjectWrapper from '@/components/project/ProjectWrapper.vue'
 import FilterPopup from '@/components/project/partials/FilterPopup.vue'
 import KanbanCard from '@/components/tasks/partials/KanbanCard.vue'
@@ -446,6 +439,7 @@ const bucketTitleEditable = ref(false)
 
 const newTaskText = ref('')
 const showNewTaskInput = ref<number | null>(null)
+const addTaskButton = ref<InstanceType<typeof BaseButton>>()
 
 const newBucketTitle = ref('')
 const showNewBucketInput = ref(false)
@@ -648,17 +642,15 @@ async function updateTaskPosition(e: SortableEvent & {originalEvent?: MouseEvent
 	}
 }
 
-function toggleShowNewTaskInput(bucketId: number) {
-	if (initialLoading.value || taskLoading.value) {
-		return
-	}
-	showNewTaskInput.value = showNewTaskInput.value === bucketId 
-		? null
-		: bucketId
+function closeNewTaskInput() {
+	showNewTaskInput.value = null
 	newTaskInputFocused.value = false
 }
 
 async function addTaskToBucket(bucketId: number) {
+	if (initialLoading.value || taskLoading.value) {
+		return
+	}
 	if (newTaskText.value === '') {
 		newTaskError.value[bucketId] = true
 		return
@@ -677,7 +669,7 @@ async function addTaskToBucket(bucketId: number) {
 
 	const bucket = getBucketById(bucketId)
 	if (bucket && isBucketFull(bucket)) {
-		toggleShowNewTaskInput(bucketId)
+		closeNewTaskInput()
 	}
 
 	await openCreatedTask(task.id)
@@ -1066,7 +1058,7 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 			margin-inline-end: calc((#{$bucket-width} - #{$bucket-header-height} - #{$bucket-right-margin}) * -1);
 			cursor: pointer;
 
-			.tasks, .bucket-footer {
+			.tasks {
 				display: none;
 			}
 		}
@@ -1096,9 +1088,33 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 
 		.title.input {
 			block-size: auto;
+			min-inline-size: 0;
 			padding: .4rem .5rem;
 			display: inline-block;
 			cursor: pointer;
+			overflow-wrap: anywhere;
+		}
+
+		.bucket-add-task, .options {
+			flex: none;
+		}
+
+		.bucket-add-task {
+			inline-size: 2.5rem;
+			block-size: 2.5rem;
+			border-radius: $radius;
+
+			&:hover:not([aria-disabled='true']) {
+				background-color: var(--white);
+			}
+
+			&:focus-visible {
+				outline: 2px solid var(--primary);
+			}
+
+			&[aria-disabled='true'] {
+				opacity: .5;
+			}
 		}
 	}
 
@@ -1106,26 +1122,10 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 		padding: .5rem;
 	}
 
-	.bucket-footer {
-		position: sticky;
-		inset-block-end: 0;
-		z-index: 2;
-		block-size: min-content;
-		padding: .5rem;
+	.bucket-task-input {
+		flex: none;
+		padding: 0 .5rem .5rem;
 		background-color: var(--grey-100);
-		border-end-start-radius: $radius;
-		border-end-end-radius: $radius;
-		transform: none;
-		// At fractional device pixel ratios the scroll clip ends below the sticky footer, showing a sliver of tasks
-		box-shadow: 0 1px 0 var(--grey-100);
-
-		.button {
-			background-color: transparent;
-
-			&:hover {
-				background-color: var(--white);
-			}
-		}
 	}
 }
 

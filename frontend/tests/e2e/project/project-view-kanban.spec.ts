@@ -146,18 +146,29 @@ test.describe('Project View Kanban', () => {
 		await expect(page.locator('.kanban .bucket').first()).toContainText(data[0].title)
 	})
 
-	test('Can add a new task to a bucket', async ({authenticatedPage: page}) => {
+	test('Can add a new task from the first bucket header', async ({authenticatedPage: page}) => {
 		await createTaskWithBuckets(buckets, 2)
 		await page.goto('/projects/1/4')
 
-		await page.locator('.kanban .bucket').filter({hasText: buckets[0].title}).locator('.bucket-footer .button').filter({hasText: 'Add another task'}).click()
-		await page.locator('.kanban .bucket').filter({hasText: buckets[0].title}).locator('.bucket-footer .field .control input.input').fill('New Task')
-		await page.locator('.kanban .bucket').filter({hasText: buckets[0].title}).locator('.bucket-footer .field .control input.input').press('Enter')
+		const board = page.locator('.kanban')
+		const bucket = board.locator('.bucket').first()
+		const addTask = bucket.locator('.bucket-header').getByRole('button', {name: 'Add a task', exact: true})
+		const input = bucket.getByPlaceholder('Enter the new task title…')
+		await expect(board.getByRole('button', {name: /^Add (a|another) task$/})).toHaveCount(1)
+		await addTask.focus()
+		await addTask.press('Enter')
+		await expect(input).toBeFocused()
+		await input.press('Escape')
+		await expect(input).toHaveCount(0)
+		await expect(addTask).toBeFocused()
+		await addTask.press('Enter')
+		await input.fill('New Task')
+		await input.press('Enter')
 
 		// The new card opens as a modal over the board, the way clicking it does
 		await expect(page).toHaveURL(/\/tasks\/\d+$/)
 		await expect(page.locator('.modal-content .task-view .heading')).toContainText('New Task')
-		await expect(page.locator('.kanban .bucket').first()).toContainText('New Task')
+		await expect(bucket.locator('.tasks')).toContainText('New Task')
 	})
 
 	test('Adds a new task to the bottom of its bucket', async ({authenticatedPage: page}) => {
@@ -170,8 +181,8 @@ test.describe('Project View Kanban', () => {
 		await page.goto('/projects/1/4')
 
 		const bucket = page.locator('.kanban .bucket').filter({hasText: buckets[0].title})
-		await bucket.locator('.bucket-footer .button').filter({hasText: 'Add another task'}).click()
-		const input = bucket.locator('.bucket-footer .field .control input.input')
+		await bucket.getByRole('button', {name: 'Add a task', exact: true}).click()
+		const input = bucket.getByPlaceholder('Enter the new task title…')
 		await input.fill('Bottom Task')
 		await input.press('Enter')
 
@@ -258,6 +269,38 @@ test.describe('Project View Kanban', () => {
 				width: 390,
 				height: 600,
 			},
+		})
+
+		test('Adds a task to the empty first bucket on a narrow touch screen', async ({authenticatedPage: page}) => {
+			await page.setViewportSize({width: 320, height: 600})
+			const [existingTask] = await createTaskWithBuckets([buckets[1]])
+			await page.goto('/projects/1/4')
+
+			const board = page.locator('.kanban')
+			const bucket = board.locator('.bucket').first()
+			const header = bucket.locator('.bucket-header')
+			const addTask = header.getByRole('button', {name: 'Add a task', exact: true})
+			const options = header.getByRole('button', {name: 'Bucket options', exact: true})
+			await expect(bucket.locator('.task-item')).toHaveCount(0)
+			await expect(board.getByRole('button', {name: /^Add (a|another) task$/})).toHaveCount(1)
+			await expect(addTask).toBeInViewport({ratio: 1})
+			await expect(options).toBeInViewport({ratio: 1})
+			expect((await addTask.boundingBox())!.x).toBeLessThan((await options.boundingBox())!.x)
+
+			await addTask.tap()
+			const input = bucket.getByPlaceholder('Enter the new task title…')
+			await expect(input).toBeFocused()
+			await expect(input).toBeInViewport({ratio: 1})
+			await input.fill('First task')
+			await input.press('Enter')
+			await expect(page).toHaveURL(/\/tasks\/\d+$/)
+
+			await page.goto('/projects/1/4')
+			await page.reload()
+			await expect(bucket.locator('.task-item')).toHaveCount(1)
+			await expect(bucket.locator('.task-item')).toContainText('First task')
+			await expect(board.locator('.bucket').nth(1).locator('.task-item')).toHaveCount(1)
+			await expect(board.locator('.bucket').nth(1).locator('.task-item')).toContainText(existingTask.title)
 		})
 
 		test('Keeps scrolling a column after lifting a finger', async ({authenticatedPage: page}) => {
@@ -905,6 +948,7 @@ test.describe('Project View Kanban', () => {
 		await expect(limitSpan).toContainText('2/2')
 		await expect(limitSpan.locator('svg')).toBeVisible()
 		await expect(limitSpan).toContainText('Limit reached')
+		await expect(page.locator('.kanban').getByRole('button', {name: 'Add a task', exact: true})).toBeDisabled()
 	})
 
 	test('Shows a sleep badge instead of the due date until the start date has come', async ({authenticatedPage: page}) => {

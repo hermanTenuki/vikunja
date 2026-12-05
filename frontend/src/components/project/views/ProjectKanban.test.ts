@@ -115,6 +115,7 @@ async function mountKanban(stubs: Record<string, unknown> = {}, projectId = 1) {
 			directives: {focus: () => {}, tooltip: () => {}, cy: () => {}},
 			stubs: {
 				ProjectWrapper: {template: '<div><slot name="default"/></div>'},
+				BaseButton: false,
 				...stubs,
 			},
 		},
@@ -124,10 +125,10 @@ async function mountKanban(stubs: Record<string, unknown> = {}, projectId = 1) {
 	return wrapper
 }
 
-// vuedraggable is stubbed away by shallowMount, but the add task control lives in its footer slot.
+// Render the bucket item slot to reach its header and task list.
 const DRAGGABLE_STUB = {
 	props: ['modelValue'],
-	template: '<ul><template v-for="(element, index) in modelValue"><slot name="item" :element="element" :index="index" /></template><slot name="footer" /></ul>',
+	template: '<ul><template v-for="(element, index) in modelValue"><slot name="item" :element="element" :index="index" /></template></ul>',
 }
 
 function dragEndEvent(bucketId: string) {
@@ -271,18 +272,21 @@ describe('ProjectKanban', () => {
 		let resolveCreate!: (value: unknown) => void
 		sdk.tasksCreate.mockImplementation(() => new Promise(resolve => { resolveCreate = resolve }))
 
-		;(wrapper.vm as unknown as {toggleShowNewTaskInput: (id: number) => void}).toggleShowNewTaskInput(1)
-		await nextTick()
-		await wrapper.find('.bucket-footer input').setValue('New task')
-		await wrapper.find('.bucket-footer input').trigger('keyup.enter')
+		await wrapper.get('.bucket-add-task').trigger('click')
+		const input = wrapper.get('.bucket-task-input input')
+		await input.setValue('New task')
+		await input.trigger('keyup.enter')
 		await flushPromises()
-		expect(wrapper.find('.bucket-footer input').attributes('disabled')).toBeDefined()
+		expect(input.attributes('readonly')).toBeDefined()
+		await input.trigger('keyup.enter')
+		await flushPromises()
+		expect(sdk.tasksCreate).toHaveBeenCalledTimes(1)
 
 		loadBoard.mockClear()
 		resolveCreate({data: {id: 12, title: 'New task', project_id: 1, bucket_id: 1}})
 		await flushPromises()
 
-		expect(wrapper.find('.bucket-footer input').attributes('disabled')).toBeUndefined()
+		expect(input.attributes('readonly')).toBeUndefined()
 		expect(loadBoard).not.toHaveBeenCalled()
 	})
 
@@ -291,23 +295,24 @@ describe('ProjectKanban', () => {
 		sdk.tasksCreate.mockResolvedValue({data: {id: 12, title: 'New task', project_id: 1, bucket_id: 1}})
 		const wrapper = await mountKanban({BucketDraggable: DRAGGABLE_STUB, TaskDraggable: DRAGGABLE_STUB})
 
-		;(wrapper.vm as unknown as {toggleShowNewTaskInput: (id: number) => void}).toggleShowNewTaskInput(1)
-		await nextTick()
-		await wrapper.find('.bucket-footer input').setValue('New task')
-		await wrapper.find('.bucket-footer input').trigger('keyup.enter')
+		await wrapper.get('.bucket-add-task').trigger('click')
+		const input = wrapper.get('.bucket-task-input input')
+		await input.setValue('New task')
+		await input.trigger('keyup.enter')
 		await flushPromises()
 
-		expect(wrapper.find('.bucket-footer input').exists()).toBe(false)
+		expect(wrapper.find('.bucket-task-input input').exists()).toBe(false)
+		expect(wrapper.get('.bucket-add-task').attributes('aria-disabled')).toBe('true')
 	})
 
 	it('opens the created task as a modal over the board', async () => {
 		sdk.tasksCreate.mockResolvedValue({data: {id: 12, title: 'New task', project_id: 1, bucket_id: 1}})
 		const wrapper = await mountKanban({BucketDraggable: DRAGGABLE_STUB, TaskDraggable: DRAGGABLE_STUB})
 
-		;(wrapper.vm as unknown as {toggleShowNewTaskInput: (id: number) => void}).toggleShowNewTaskInput(1)
-		await nextTick()
-		await wrapper.find('.bucket-footer input').setValue('New task')
-		await wrapper.find('.bucket-footer input').trigger('keyup.enter')
+		await wrapper.get('.bucket-add-task').trigger('click')
+		const input = wrapper.get('.bucket-task-input input')
+		await input.setValue('New task')
+		await input.trigger('keyup.enter')
 		await flushPromises()
 
 		expect(router.push).toHaveBeenCalledWith({
