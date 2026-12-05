@@ -124,6 +124,10 @@ const dueLevel = computed(() => taskDueLevel(props.card.task, now.value))
 	font-size: .8rem;
 }
 
+.home-attention-card__footer {
+	margin-block-start: auto;
+}
+
 .home-attention-card__bucket {
 	@include compact-task-badge;
 

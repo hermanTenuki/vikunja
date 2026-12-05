@@ -95,6 +95,69 @@ test.describe('Home Page Task Overview', () => {
 		await expect(page).toHaveURL(/\/tasks\/1$/)
 	})
 
+	test('Aligns the badges at the bottom of attention cards with different title lengths', async ({
+		authenticatedPage: page,
+		apiContext,
+		userToken,
+	}) => {
+		const {project, view, inProgress} = await seedKanban(apiContext, userToken)
+		const dueDate = inDays(5)
+		await seedTaskInBucket(inProgress, view, {
+			id: 1,
+			project_id: project.id,
+			title: 'Short title',
+			due_date: dueDate,
+		})
+		await seedTaskInBucket(inProgress, view, {
+			id: 2,
+			project_id: project.id,
+			title: 'A longer title that wraps to multiple lines inside an attention card on the home page',
+			due_date: dueDate,
+		})
+		await updateUserSettings(apiContext, userToken, {frontend_settings: {home_attention_bucket_ids: [inProgress.id]}})
+
+		await page.setViewportSize({width: 1440, height: 900})
+		await page.goto('/')
+		const cards = page.getByTestId('homeAttentionCard')
+		await expect(cards).toHaveCount(2)
+		await page.evaluate(() => document.fonts.ready)
+
+		const readLayout = () => cards.evaluateAll(elements => elements.map(card => {
+			const box = card.getBoundingClientRect()
+			const meta = card.querySelector('.home-attention-card__meta')!.getBoundingClientRect()
+			const title = card.querySelector('.home-attention-card__title')!.getBoundingClientRect()
+			const footer = card.querySelector('.home-attention-card__footer')!.getBoundingClientRect()
+			const style = getComputedStyle(card)
+			return {
+				id: Number(card.getAttribute('data-task-id')),
+				top: box.top,
+				bottom: box.bottom,
+				left: box.left,
+				metaOffset: meta.top - box.top,
+				titleHeight: title.height,
+				footerGap: box.bottom - footer.bottom,
+				bottomInset: parseFloat(style.paddingBlockEnd) + parseFloat(style.borderBlockEndWidth),
+			}
+		}).sort((a, b) => a.id - b.id))
+
+		const [short, long] = await readLayout()
+		expect(long.titleHeight).toBeGreaterThan(short.titleHeight)
+		expect(short.left).not.toBeCloseTo(long.left, 0)
+		expect(short.top).toBeCloseTo(long.top, 0)
+		expect(short.bottom).toBeCloseTo(long.bottom, 0)
+		expect(short.metaOffset).toBeCloseTo(long.metaOffset, 0)
+		expect(short.footerGap).toBeCloseTo(short.bottomInset, 0)
+		expect(long.footerGap).toBeCloseTo(long.bottomInset, 0)
+
+		await page.setViewportSize({width: 375, height: 667})
+		const [narrowShort, narrowLong] = await readLayout()
+		expect(narrowShort.left).toBeCloseTo(narrowLong.left, 0)
+		const [first, second] = [narrowShort, narrowLong].sort((a, b) => a.top - b.top)
+		expect(second.top).toBeGreaterThan(first.bottom)
+		expect(narrowShort.footerGap).toBeCloseTo(narrowShort.bottomInset, 0)
+		expect(narrowLong.footerGap).toBeCloseTo(narrowLong.bottomInset, 0)
+	})
+
 	test('Keeps colored task badges as compact as the Kanban done badge', async ({
 		authenticatedPage: page,
 		apiContext,
