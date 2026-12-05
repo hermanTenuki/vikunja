@@ -1,91 +1,83 @@
 <template>
 	<ProjectWrapper
+		v-model:filter-params="params"
 		class="project-table"
 		:is-loading-project="isLoadingProject"
 		:project-id="projectId"
 		:view-id
+		@update:filterParams="taskList.loadTasks()"
 	>
 		<template #header>
-			<div class="filter-container">
-				<Popup
-					placement="bottom-start"
-					:anchor="columnsTriggerEl"
-				>
-					<template #trigger="{toggle}">
-						<XButton
-							ref="columnsTrigger"
-							icon="th"
-							variant="secondary"
-							class="mie-2"
-							@click.prevent.stop="toggle()"
-						>
-							{{ $t('project.table.columns') }}
-						</XButton>
-					</template>
-					<template #content="{isOpen}">
-						<Card
-							class="columns-filter"
-							:class="{'is-open': isOpen}"
-						>
-							<FancyCheckbox v-model="activeColumns.index">
-								#
-							</FancyCheckbox>
-							<FancyCheckbox v-model="activeColumns.done">
-								{{ $t('task.attributes.done') }}
-							</FancyCheckbox>
-							<FancyCheckbox v-model="activeColumns.project">
-								{{ $t('task.attributes.project') }}
-							</FancyCheckbox>
-							<FancyCheckbox v-model="activeColumns.title">
-								{{ $t('task.attributes.title') }}
-							</FancyCheckbox>
-							<FancyCheckbox v-model="activeColumns.priority">
-								{{ $t('task.attributes.priority') }}
-							</FancyCheckbox>
-							<FancyCheckbox v-model="activeColumns.labels">
-								{{ $t('task.attributes.labels') }}
-							</FancyCheckbox>
-							<FancyCheckbox v-model="activeColumns.assignees">
-								{{ $t('task.attributes.assignees') }}
-							</FancyCheckbox>
-							<FancyCheckbox v-model="activeColumns.commentCount">
-								{{ $t('task.attributes.commentCount') }}
-							</FancyCheckbox>
-							<FancyCheckbox v-model="activeColumns.dueDate">
-								{{ $t('task.attributes.dueDate') }}
-							</FancyCheckbox>
-							<FancyCheckbox v-model="activeColumns.startDate">
-								{{ $t('task.attributes.startDate') }}
-							</FancyCheckbox>
-							<FancyCheckbox v-model="activeColumns.endDate">
-								{{ $t('task.attributes.endDate') }}
-							</FancyCheckbox>
-							<FancyCheckbox v-model="activeColumns.percentDone">
-								{{ $t('task.attributes.percentDone') }}
-							</FancyCheckbox>
-							<FancyCheckbox v-model="activeColumns.doneAt">
-								{{ $t('task.attributes.doneAt') }}
-							</FancyCheckbox>
-							<FancyCheckbox v-model="activeColumns.created">
-								{{ $t('task.attributes.created') }}
-							</FancyCheckbox>
-							<FancyCheckbox v-model="activeColumns.updated">
-								{{ $t('task.attributes.updated') }}
-							</FancyCheckbox>
-							<FancyCheckbox v-model="activeColumns.createdBy">
-								{{ $t('task.attributes.createdBy') }}
-							</FancyCheckbox>
-						</Card>
-					</template>
-				</Popup>
-				<FilterPopup
-					v-if="!isSavedFilterProject({id: projectId})"
-					v-model="params"
-					:view-id="viewId"
-					:project-id="projectId"
-					@update:modelValue="taskList.loadTasks()"
-				/>
-			</div>
+			<Popup
+				placement="bottom-start"
+				:anchor="columnsTriggerEl"
+			>
+				<template #trigger="{toggle}">
+					<XButton
+						ref="columnsTrigger"
+						icon="th"
+						variant="secondary"
+						@click.prevent.stop="toggle()"
+					>
+						{{ $t('project.table.columns') }}
+					</XButton>
+				</template>
+				<template #content="{isOpen}">
+					<Card
+						class="columns-filter"
+						:class="{'is-open': isOpen}"
+					>
+						<FancyCheckbox v-model="activeColumns.index">
+							#
+						</FancyCheckbox>
+						<FancyCheckbox v-model="activeColumns.done">
+							{{ $t('task.attributes.done') }}
+						</FancyCheckbox>
+						<FancyCheckbox v-model="activeColumns.project">
+							{{ $t('task.attributes.project') }}
+						</FancyCheckbox>
+						<FancyCheckbox v-model="activeColumns.title">
+							{{ $t('task.attributes.title') }}
+						</FancyCheckbox>
+						<FancyCheckbox v-model="activeColumns.priority">
+							{{ $t('task.attributes.priority') }}
+						</FancyCheckbox>
+						<FancyCheckbox v-model="activeColumns.labels">
+							{{ $t('task.attributes.labels') }}
+						</FancyCheckbox>
+						<FancyCheckbox v-model="activeColumns.assignees">
+							{{ $t('task.attributes.assignees') }}
+						</FancyCheckbox>
+						<FancyCheckbox v-model="activeColumns.commentCount">
+							{{ $t('task.attributes.commentCount') }}
+						</FancyCheckbox>
+						<FancyCheckbox v-model="activeColumns.dueDate">
+							{{ $t('task.attributes.dueDate') }}
+						</FancyCheckbox>
+						<FancyCheckbox v-model="activeColumns.startDate">
+							{{ $t('task.attributes.startDate') }}
+						</FancyCheckbox>
+						<FancyCheckbox v-model="activeColumns.endDate">
+							{{ $t('task.attributes.endDate') }}
+						</FancyCheckbox>
+						<FancyCheckbox v-model="activeColumns.percentDone">
+							{{ $t('task.attributes.percentDone') }}
+						</FancyCheckbox>
+						<FancyCheckbox v-model="activeColumns.doneAt">
+							{{ $t('task.attributes.doneAt') }}
+						</FancyCheckbox>
+						<FancyCheckbox v-model="activeColumns.created">
+							{{ $t('task.attributes.created') }}
+						</FancyCheckbox>
+						<FancyCheckbox v-model="activeColumns.updated">
+							{{ $t('task.attributes.updated') }}
+						</FancyCheckbox>
+						<FancyCheckbox v-model="activeColumns.createdBy">
+							{{ $t('task.attributes.createdBy') }}
+						</FancyCheckbox>
+					</Card>
+				</template>
+			</Popup>
 		</template>
 
 		<template #default>
@@ -362,7 +354,6 @@ import DateTableCell from '@/components/tasks/partials/DateTableCell.vue'
 import CommentCount from '@/components/tasks/partials/CommentCount.vue'
 import FancyCheckbox from '@/components/input/FancyCheckbox.vue'
 import Sort from '@/components/tasks/partials/Sort.vue'
-import FilterPopup from '@/components/project/partials/FilterPopup.vue'
 import Pagination from '@/components/misc/Pagination.vue'
 import Popup from '@/components/misc/Popup.vue'
 import AddTask from '@/components/tasks/AddTask.vue'
@@ -375,7 +366,6 @@ import {useDelayedLoading} from '@/composables/useDelayedLoading'
 import AssigneeList from '@/components/tasks/partials/AssigneeList.vue'
 import {getTaskIdentifier} from '@/helpers/task'
 import { camelCase } from 'change-case'
-import {isSavedFilterProject} from '@/client/queries/projects'
 import {useProjects} from '@/composables/useProjects'
 import {useCurrentProject} from '@/composables/useCurrentProject'
 import {PERMISSIONS as Permissions} from '@/constants/permissions'

@@ -4,35 +4,9 @@
 		:is-loading-project="isLoadingProject"
 		:project-id="projectId"
 		:view-id
-		compact-controls
-		:has-active-filters="Boolean(params.filter || params.q)"
+		:filter-params="params"
+		@update:filterParams="updateFilters"
 	>
-		<template #header>
-			<div
-				v-if="canFilter"
-				class="filter-container"
-			>
-				<FilterPopup
-					ref="filterPopup"
-					v-model="params"
-					:view-id="viewId"
-					:project-id="projectId"
-					@update:modelValue="updateFilters"
-				/>
-			</div>
-		</template>
-		<template
-			v-if="canFilter"
-			#compactActions="{closeAndFocus}"
-		>
-			<DropdownItem
-				icon="filter"
-				@click="openCompactFilters(closeAndFocus)"
-			>
-				{{ $t('filters.title') }}
-			</DropdownItem>
-		</template>
-
 		<template #default>
 			<div class="kanban-view">
 				<div
@@ -355,7 +329,6 @@ import {useHomeBucketMarks} from '@/composables/useHomeBucketMarks'
 
 import BaseButton from '@/components/base/BaseButton.vue'
 import ProjectWrapper from '@/components/project/ProjectWrapper.vue'
-import FilterPopup from '@/components/project/partials/FilterPopup.vue'
 import KanbanCard from '@/components/tasks/partials/KanbanCard.vue'
 import Dropdown from '@/components/misc/Dropdown.vue'
 import DropdownItem from '@/components/misc/DropdownItem.vue'
@@ -453,13 +426,6 @@ const dragExpandedBuckets = ref(new Set<number>())
 // URL-synchronized filter parameters
 const filter = useRouteQuery('filter')
 const s = useRouteQuery('s')
-const canFilter = computed(() => !isSavedFilterProject({id: props.projectId}))
-const filterPopup = ref<InstanceType<typeof FilterPopup>>()
-
-function openCompactFilters(closeAndFocus: () => void) {
-	closeAndFocus()
-	filterPopup.value?.open()
-}
 
 const params = ref<TaskFilterParams>({
 	sort_by: [],

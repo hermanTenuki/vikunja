@@ -1,5 +1,6 @@
 <template>
 	<XButton
+		v-show="!hideTrigger"
 		variant="secondary"
 		icon="filter"
 		:class="{'has-filters': hasFilters}"
@@ -13,6 +14,7 @@
 		variant="hint-modal"
 		:aria-label="$t('filters.title')"
 		@close="() => modalOpen = false"
+		@keydown.esc="closeFromEditor"
 	>
 		<Filters
 			ref="filtersRef"
@@ -41,6 +43,7 @@ const props = defineProps<{
 	modelValue: TaskFilterParams,
 	projectId?: number,
 	viewId?: number,
+	hideTrigger?: boolean,
 }>()
 
 const emit = defineEmits<{
@@ -84,6 +87,13 @@ const modalOpen = ref(false)
 
 function open() {
 	modalOpen.value = true
+}
+
+function closeFromEditor(event: KeyboardEvent) {
+	// ProseMirror prevents the native dialog cancel event even when no suggestion is open.
+	if (!event.isComposing && event.target instanceof HTMLElement && event.target.isContentEditable) {
+		modalOpen.value = false
+	}
 }
 
 defineExpose({open})

@@ -1,26 +1,17 @@
 <template>
 	<ProjectWrapper
+		v-model:filter-params="params"
 		class="project-list"
 		:is-loading-project="isLoadingProject"
 		:project-id="projectId"
 		:view-id
+		@update:filterParams="loadTasks()"
 	>
 		<template #header>
-			<div class="filter-container">
-				<SortPopup
-					v-model="sortByParam"
-				/>
-				<FilterPopup
-					v-if="!isSavedFilterProject(project)"
-					v-model="params"
-					:view-id="viewId"
-					:project-id="projectId"
-					@update:modelValue="loadTasks()"
-				/>
-			</div>
+			<SortPopup v-model="sortByParam" />
 		</template>
 
-		<template #default>
+		<template #default="{isCompact}">
 			<div
 				:class="{ 'is-loading': showLoading }"
 				class="loader-container is-max-width-desktop list-view"
@@ -34,6 +25,7 @@
 						v-if="!project?.is_archived && canWrite"
 						ref="addTaskRef"
 						class="list-view__add-task d-print-none"
+						:autofocus="!isCompact"
 						@tasksAdded="updateTaskList"
 					/>
 
@@ -108,7 +100,6 @@ import ProjectWrapper from '@/components/project/ProjectWrapper.vue'
 import ButtonLink from '@/components/misc/ButtonLink.vue'
 import AddTask from '@/components/tasks/AddTask.vue'
 import SingleTaskInProject from '@/components/tasks/partials/SingleTaskInProject.vue'
-import FilterPopup from '@/components/project/partials/FilterPopup.vue'
 import Nothing from '@/components/misc/Nothing.vue'
 import Pagination from '@/components/misc/Pagination.vue'
 import SortPopup from '@/components/project/partials/SortPopup.vue'
@@ -346,14 +337,8 @@ onBeforeUnmount(() => {
 </script>
 
 <style lang="scss" scoped>
-.filter-container {
-	display: flex;
-	align-items: center;
-	gap: .5rem;
-
-	:deep(.popup) {
-		max-inline-size: 300px;
-	}
+:deep(.filter-container .popup) {
+	max-inline-size: 300px;
 }
 
 .tasks {

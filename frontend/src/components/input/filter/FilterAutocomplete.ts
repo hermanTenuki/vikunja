@@ -357,6 +357,9 @@ export default Extension.create<FilterAutocompleteOptions>({
 			}
 
 			const suggestions = await fetchSuggestions(autocompleteContext, fieldType)
+			if (currentAutocompleteContext !== autocompleteContext) {
+				return
+			}
 
 			const items = suggestions.map(item => ({
 				id: item.id,
@@ -520,6 +523,12 @@ export default Extension.create<FilterAutocompleteOptions>({
 					handleKeyDown(view, event) {
 						if (!popupElement || popupElement.style.display === 'none') {
 							return false
+						}
+
+						if (event.key === 'Escape' && !event.isComposing) {
+							hidePopup()
+							event.stopPropagation()
+							return true
 						}
 
 						// Forward key events to the component

@@ -100,21 +100,25 @@ test.describe('Link shares', () => {
 		await expect(page).toHaveURL(`/projects/${project.id}/1#share-auth-token=${share.hash}`)
 	})
 
-	test('Can use compact Kanban view actions on a read-only link share', async ({page, apiContext}) => {
-		const {share, project} = await prepareLinkShare()
-		const [list, , , kanban] = project.views
+	test('Can switch views and use compact filters on a read-only link share', async ({page, apiContext}) => {
+		const {share, project, tasks} = await prepareLinkShare()
+		const [list, gantt, table, kanban] = project.views
 		await page.setViewportSize({
 			width: 390,
 			height: 844,
 		})
 		const shareHash = `#share-auth-token=${share.hash}`
-		await page.goto(`/projects/${project.id}/${kanban.id}${shareHash}`)
+		const viewUrl = `/projects/${project.id}/${table.id}`
+		await page.goto(viewUrl + shareHash)
 
 		const title = page.locator('.link-share-title').filter({hasText: project.title})
 		const actions = title.getByRole('button', {name: 'View actions'})
 		const toolbar = page.locator('.switch-view-container')
+		const task = page.locator('.project-table tbody').getByText(tasks[0].title, {exact: true})
+		await expect(task).toBeVisible()
 		await expect(toolbar).toBeHidden()
 		await actions.click()
+		await expect(title.getByRole('link', {name: table.title})).toHaveAttribute('aria-current', 'page')
 		await title.getByRole('button', {name: 'Filters'}).click()
 		const filters = page.getByRole('dialog', {name: 'Filters'})
 		const filterInput = filters.locator('.filter-input .ProseMirror')
@@ -132,11 +136,24 @@ test.describe('Link shares', () => {
 		await expect(toolbar).toBeHidden()
 		await filters.getByRole('button', {name: 'Show results'}).click()
 		await expect(page).toHaveURL(new RegExp(`\\?filter=[^#]+${shareHash}$`))
+		await expect(task).toHaveCount(0)
 
 		await actions.click()
-		await title.getByRole('link', {name: list.title}).click()
-		await expect(page).toHaveURL(`/projects/${project.id}/${list.id}${shareHash}`)
-		await expect(actions).toHaveCount(0)
+		await title.getByRole('button', {name: 'Filters'}).click()
+		await filters.getByRole('button', {name: 'Clear Filters'}).click()
+		await expect(page).toHaveURL(viewUrl + shareHash)
+		await expect(task).toBeVisible()
+
+		for (const view of [gantt, kanban, list, table]) {
+			await actions.click()
+			await title.getByRole('link', {name: view.title}).click()
+			await expect(page).toHaveURL(`/projects/${project.id}/${view.id}${shareHash}`)
+			await expect(actions).toBeVisible()
+			if (view === list) {
+				await expect(page.locator('.tasks')).toContainText(tasks[0].title)
+				await expect(page.locator('.list-view__add-task')).toHaveCount(0)
+			}
+		}
 	})
 
 	test('Should work when directly viewing a project with share hash present', async ({page, apiContext}) => {

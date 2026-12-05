@@ -1,5 +1,6 @@
 import {shallowMount} from '@vue/test-utils'
 import {describe, expect, it, vi} from 'vitest'
+import {createMemoryHistory, createRouter, routerKey} from 'vue-router'
 
 import type {ProjectResponse} from '@/client/queries/projects'
 
@@ -32,6 +33,12 @@ function mountWrapper(projectId: number) {
 			viewId: 10,
 		},
 		global: {
+			provide: {
+				[routerKey]: createRouter({
+					history: createMemoryHistory(),
+					routes: [],
+				}),
+			},
 			mocks: {$t: (key: string) => key},
 			stubs: {
 				RouterLink: true,

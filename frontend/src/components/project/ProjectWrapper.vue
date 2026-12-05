@@ -12,14 +12,17 @@
 		</h1>
 
 		<div
-			v-show="!showCompactActions && (!compactControls || views.length > 1 || $slots.compactActions)"
+			v-show="$slots.header || (!showCompactActions && (views.length > 1 || canFilter))"
 			ref="switchViewContainerRef"
-			class="switch-view-container d-print-none"
-			:class="{'is-justify-content-flex-end': views.length === 1}"
+			class="view-toolbar d-print-none"
+			:class="{
+				'switch-view-container': !showCompactActions,
+				'is-justify-content-flex-end': showCompactActions || views.length <= 1,
+			}"
 		>
 			<!-- Dropdown mode when buttons overflow -->
 			<Dropdown
-				v-if="isOverflowing && views.length > 1"
+				v-if="!showCompactActions && isOverflowing && views.length > 1"
 				class="switch-view-dropdown"
 			>
 				<template #trigger="{ toggleOpen, open }">
@@ -52,7 +55,7 @@
 
 			<!-- Inline buttons, hidden when overflowing but kept in DOM for width measurement -->
 			<SwitchView
-				v-if="views.length > 1"
+				v-if="!showCompactActions && views.length > 1"
 				ref="switchViewRef"
 				:class="{'switch-view--hidden': isOverflowing || !overflowChecked}"
 				:aria-hidden="isOverflowing || undefined"
@@ -68,10 +71,25 @@
 					{{ getViewTitle(view) }}
 				</BaseButton>
 			</SwitchView>
-			<slot name="header" />
+			<div
+				v-if="$slots.header || canFilter"
+				v-show="$slots.header || !showCompactActions"
+				class="filter-container"
+			>
+				<slot name="header" />
+				<FilterPopup
+					v-if="canFilter && filterParams"
+					ref="filterPopup"
+					:model-value="filterParams"
+					:project-id
+					:view-id
+					:hide-trigger="showCompactActions"
+					@update:modelValue="$emit('update:filterParams', $event)"
+				/>
+			</div>
 		</div>
 		<Teleport
-			v-if="showCompactActions && projectViewActionsTarget && (views.length > 1 || $slots.compactActions)"
+			v-if="showCompactActions && projectViewActionsTarget && (views.length > 1 || canFilter)"
 			:to="projectViewActionsTarget"
 		>
 			<Dropdown
@@ -98,26 +116,28 @@
 				</template>
 				<template #default="{close}">
 					<template v-if="views.length > 1">
-						<div @click="closeActionsAndFocus(close)">
-							<DropdownItem
-								v-for="view in views"
-								:key="view.id"
-								:to="getViewRoute(view)"
-								:class="{'is-active': view.id === viewId}"
-								:aria-current="view.id === viewId ? 'page' : undefined"
-							>
-								{{ getViewTitle(view) }}
-							</DropdownItem>
-						</div>
+						<DropdownItem
+							v-for="view in views"
+							:key="view.id"
+							:to="getViewRoute(view)"
+							:class="{'is-active': view.id === viewId}"
+							:aria-current="view.id === viewId ? 'page' : undefined"
+							@click.capture="selectCompactView($event, view, close)"
+						>
+							{{ getViewTitle(view) }}
+						</DropdownItem>
 						<hr
-							v-if="$slots.compactActions"
+							v-if="canFilter"
 							class="dropdown-divider"
 						>
 					</template>
-					<slot
-						name="compactActions"
-						:close-and-focus="() => closeActionsAndFocus(close)"
-					/>
+					<DropdownItem
+						v-if="canFilter"
+						icon="filter"
+						@click="openCompactFilters(close)"
+					>
+						{{ $t('filters.title') }}
+					</DropdownItem>
 				</template>
 			</Dropdown>
 		</Teleport>
@@ -132,7 +152,10 @@
 			</Message>
 		</CustomTransition>
 
-		<slot v-if="!isLoadingProject" />
+		<slot
+			v-if="!isLoadingProject"
+			:is-compact="showCompactActions"
+		/>
 	</div>
 </template>
 
@@ -140,6 +163,7 @@
 import {computed, ref, watch, nextTick, onMounted, onActivated, onDeactivated} from 'vue'
 import {unrefElement, useMediaQuery, useResizeObserver} from '@vueuse/core'
 import {useI18n} from 'vue-i18n'
+import {useRouter} from 'vue-router'
 
 import BaseButton from '@/components/base/BaseButton.vue'
 import Dropdown from '@/components/misc/Dropdown.vue'
@@ -148,6 +172,7 @@ import Icon from '@/components/misc/Icon'
 import Message from '@/components/misc/Message.vue'
 import CustomTransition from '@/components/misc/CustomTransition.vue'
 import SwitchView from '@/components/misc/SwitchView.vue'
+import FilterPopup from '@/components/project/partials/FilterPopup.vue'
 
 import {getProjectTitle} from '@/helpers/getProjectTitle'
 import {useTitle} from '@/composables/useTitle'
@@ -155,28 +180,37 @@ import {useTitle} from '@/composables/useTitle'
 import {useViewFiltersStore} from '@/stores/viewFilters'
 import {useCurrentProject} from '@/composables/useCurrentProject'
 import {useProjectViewActionsTarget} from '@/composables/useProjectViewActionsTarget'
+import {captureFocus} from '@/composables/useFocusAfterRemoval'
 
 import type {ProjectView} from '@/client/generated'
-import {normalizeProject} from '@/client/queries/projects'
+import {isSavedFilterProject, normalizeProject} from '@/client/queries/projects'
+import type {TaskFilterParams} from '@/client/queries/tasks'
 
 const props = defineProps<{
 	isLoadingProject: boolean,
 	projectId: number,
 	viewId: number,
-	compactControls?: boolean,
-	hasActiveFilters?: boolean,
+	filterParams?: TaskFilterParams,
+}>()
+
+defineEmits<{
+	'update:filterParams': [value: TaskFilterParams],
 }>()
 
 defineSlots<{
-	default?: () => unknown,
+	default?: (props: {isCompact: boolean}) => unknown,
 	header?: () => unknown,
-	compactActions?: (props: {closeAndFocus: () => void}) => unknown,
 }>()
 
 const {t} = useI18n()
+const router = useRouter()
 
 const viewFiltersStore = useViewFiltersStore()
 const {currentProject: queriedProject} = useCurrentProject()
+
+const canFilter = computed(() => !!props.filterParams && !isSavedFilterProject({id: props.projectId}))
+const hasActiveFilters = computed(() => !!(props.filterParams?.filter || props.filterParams?.q))
+const filterPopup = ref<InstanceType<typeof FilterPopup>>()
 
 const projectViewActionsTarget = useProjectViewActionsTarget()
 const viewActionsTrigger = ref<InstanceType<typeof BaseButton>>()
@@ -184,16 +218,37 @@ const isActive = ref(true)
 // Bulma starts the desktop layout at 1024px. Touch-only tablets can be wider in landscape.
 const prefersCompactControls = useMediaQuery('(max-width: 1023px), (hover: none) and (pointer: coarse)')
 const showCompactActions = computed(() =>
-	props.compactControls && isActive.value && prefersCompactControls.value && projectViewActionsTarget.value !== null,
+	isActive.value && prefersCompactControls.value && projectViewActionsTarget.value !== null,
 )
 
 onActivated(() => { isActive.value = true })
 onDeactivated(() => { isActive.value = false })
 
-function closeActionsAndFocus(close: () => void) {
+function openCompactFilters(close: () => void) {
 	close()
 	// Modal restores the element focused just before it opens.
 	viewActionsTrigger.value?.focus()
+	filterPopup.value?.open()
+}
+
+async function selectCompactView(event: MouseEvent, view: ProjectView, close: () => void) {
+	if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+		return
+	}
+
+	close()
+	viewActionsTrigger.value?.focus()
+	if (event.detail !== 0) {
+		return
+	}
+
+	// Await keyboard navigation because switching view kinds replaces the trigger.
+	event.preventDefault()
+	const restoreFocus = captureFocus()
+	await router.push(getViewRoute(view))
+	requestAnimationFrame(() => {
+		void restoreFocus(() => projectViewActionsTarget.value?.querySelector<HTMLElement>('.view-actions-trigger'))
+	})
 }
 
 const switchViewContainerRef = ref<HTMLElement>()
@@ -231,7 +286,7 @@ const activeViewTitle = computed(() => {
 })
 
 // Re-check overflow when views change
-watch(views, () => {
+watch([views, showCompactActions], () => {
 	nextTick(() => checkOverflow())
 })
 
@@ -266,7 +321,7 @@ function getViewRoute(view: ProjectView) {
 	margin-block-end: 0;
 }
 
-.switch-view-container {
+.view-toolbar {
 	position: relative;
 	min-block-size: $switch-view-height;
 	margin-block-end: 1rem;
@@ -280,6 +335,12 @@ function getViewRoute(view: ProjectView) {
 		justify-content: center;
 		flex-direction: column;
 	}
+}
+
+.filter-container {
+	display: flex;
+	align-items: center;
+	gap: .5rem;
 }
 
 .switch-view--hidden {

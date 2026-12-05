@@ -4,6 +4,7 @@ import {ProjectFactory} from '../../factories/project'
 import {ProjectViewFactory} from '../../factories/project_view'
 import {TaskFactory} from '../../factories/task'
 import {TaskBucketFactory} from '../../factories/task_buckets'
+import {createProjects} from './prepareProjects'
 
 const CARD_VIEWS = [
 	{
@@ -29,28 +30,26 @@ const CARD_VIEWS = [
 for (const taskCount of [1, 24]) {
 	for (const view of CARD_VIEWS) {
 		test(`${view.name} scroll ends at the card with ${taskCount} task(s)`, async ({authenticatedPage: page}) => {
-			await ProjectFactory.create(1)
-			await ProjectViewFactory.create(1, {
-				id: 1,
-				project_id: 1,
-				view_kind: view.kind,
-			})
+			const [project] = await createProjects()
 			await TaskFactory.create(taskCount, {
 				start_date: '2026-12-06T12:00:00Z',
 				end_date: '2026-12-10T12:00:00Z',
 			})
 			const dateRange = view.name === 'Gantt' ? '?dateFrom=2026-12-01&dateTo=2027-03-31' : ''
-			await page.goto('/projects/1/1' + dateRange)
+			await page.goto(`/projects/${project.id}/${project.views[view.kind].id}${dateRange}`)
 
 			const card = page.locator(view.card)
 			const rows = card.locator(view.rows)
 			await expect(rows).toHaveCount(taskCount)
 
-			for (const height of [1000, 510]) {
+			for (const [width, height] of [[1440, 1000], [1440, 510], [769, 510]]) {
 				await page.setViewportSize({
-					width: 1440,
+					width,
 					height,
 				})
+				if (width === 769) {
+					await expect(page.getByRole('button', {name: 'View actions'})).toBeVisible()
+				}
 				await page.evaluate(() => window.scrollTo(0, 0))
 
 				// Allow one pixel for rounding between element bounds and the document height.
@@ -58,9 +57,9 @@ for (const taskCount of [1, 24]) {
 					const root = document.documentElement
 					const cardBottom = el.getBoundingClientRect().bottom + window.scrollY
 					return Math.abs(root.scrollHeight - Math.max(root.clientHeight, cardBottom))
-				}), {message: `Document scroll range at height ${height}`}).toBeLessThanOrEqual(1)
+				}), {message: `Document scroll range at ${width}×${height}`}).toBeLessThanOrEqual(1)
 
-				if (view.name === 'Gantt') {
+				if (view.name === 'Gantt' && width === 1440) {
 					const chart = card.getByRole('application')
 					await chart.evaluate(el => el.scrollTo(0, 0))
 					await chart.locator('.gantt-timeline-months').hover({
