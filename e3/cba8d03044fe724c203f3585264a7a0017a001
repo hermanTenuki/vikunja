@@ -1,0 +1,54 @@
+frontend/src/composables/useProjectViewActionsTarget.ts
+  s_cde67c4a6ec69a::t_e5fefd395d586f 1-11
+frontend/src/App.vue
+  s_cde67c4a6ec69a::t_e5fefd395d586f 68,75
+frontend/src/components/project/ProjectWrapper.vue
+  s_cde67c4a6ec69a::t_fc404dbcfd7bb5 87
+  s_cde67c4a6ec69a::t_e5fefd395d586f 7,15,73-86,88-100,112-124,140-141,157,166-173,181-198,206-207,305-325
+  s_cde67c4a6ec69a::t_3c84d30ef3e1f0 101-111
+  s_cde67c4a6ec69a::t_412d03264a71e6 326
+frontend/src/components/project/partials/FilterPopup.vue
+  s_cde67c4a6ec69a::t_e5fefd395d586f 6,85-89
+  s_cde67c4a6ec69a::t_eedff0cd984c5f 90
+frontend/src/i18n/lang/en.json
+  s_cde67c4a6ec69a::t_e5fefd395d586f 675
+  s_cde67c4a6ec69a::t_fc404dbcfd7bb5 696
+frontend/src/components/project/views/ProjectKanban.vue
+  s_cde67c4a6ec69a::t_e5fefd395d586f 7-8,11-14,16,24-34,456-461,958-960
+  s_cde67c4a6ec69a::t_9adb280178678b 455
+  s_cde67c4a6ec69a::t_08d37b1808419f 961
+frontend/tests/e2e/sharing/linkShare.spec.ts
+  s_cde67c4a6ec69a::t_3c84d30ef3e1f0 103-114,117-119,133-141
+  s_cde67c4a6ec69a::t_fc404dbcfd7bb5 115-116,120-132
+frontend/tests/e2e/project/filter-persistence.spec.ts
+  s_cde67c4a6ec69a::t_a49f52d902a2f1 2,4,53,118-134,137-159,161,163-177,179-184,194-195
+  s_cde67c4a6ec69a::t_bb9274c6752766 54,135-136,160,162
+  s_cde67c4a6ec69a::t_fc404dbcfd7bb5 178,185
+  s_cde67c4a6ec69a::t_c8883575754763 186-190,192-193
+  s_cde67c4a6ec69a::t_44d9173b9b259e 191
+  s_cde67c4a6ec69a::t_7d0265738d186c 196
+frontend/src/components/home/ContentLinkShare.vue
+  s_cde67c4a6ec69a::t_e5fefd395d586f 29,31,33-44,70,85,176-181,187,198
+frontend/src/components/home/AppHeader.vue
+  s_cde67c4a6ec69a::t_e5fefd395d586f 27-30,155,160,216-221,286-289
+  s_cde67c4a6ec69a::t_438eb489bb71b4 290-291
+frontend/src/i18n/index.ts
+  s_cde67c4a6ec69a::t_fc404dbcfd7bb5 107
+  s_cde67c4a6ec69a::t_e5fefd395d586f 106,108-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e3cba8d03044fe724c203f3585264a7a0017a001",
+  "prompts": {},
+  "sessions": {
+    "s_cde67c4a6ec69a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2474c-b3f7-71c2-a783-869a1f829eee",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
