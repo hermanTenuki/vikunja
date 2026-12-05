@@ -8,7 +8,7 @@
 	>
 		<span class="home-attention-card__meta">
 			<span
-				class="home-attention-card__bucket"
+				class="home-attention-card__badge home-attention-card__bucket"
 				data-cy="homeAttentionBucket"
 			>
 				{{ card.bucket.title }}
@@ -16,7 +16,7 @@
 			<span class="home-attention-card__project">{{ card.project.title }}</span>
 			<SleepBadge
 				v-if="sleepDays > 0"
-				class="home-attention-card__sleep"
+				class="home-attention-card__badge home-attention-card__sleep"
 				:start-date="card.task.start_date!"
 				:days="sleepDays"
 			/>
@@ -24,21 +24,28 @@
 		<span class="home-attention-card__title">{{ card.task.title }}</span>
 		<span class="home-attention-card__footer">
 			<PriorityLabel
+				class="home-attention-card__badge"
 				:priority="card.task.priority"
 				:show-all="true"
 			/>
 			<DueDateBadge
 				v-if="dueLevel && sleepDays === 0"
-				class="home-attention-card__due"
+				class="home-attention-card__badge home-attention-card__due"
 				:due-date="card.task.due_date!"
 				:level="dueLevel"
 			/>
-			<ChecklistSummary :task="card.task" />
-			<CommentCount :task="card.task" />
+			<ChecklistSummary
+				class="home-attention-card__badge"
+				:task="card.task"
+			/>
+			<CommentCount
+				class="home-attention-card__badge"
+				:task="card.task"
+			/>
 			<span
 				v-if="sleepDays === 0 && timeInBucket"
 				v-tooltip="timeInBucketTooltip"
-				class="icon home-attention-card__age"
+				class="home-attention-card__badge home-attention-card__age"
 				data-cy="homeAttentionAge"
 				role="img"
 				:aria-label="timeInBucketTooltip"
@@ -128,12 +135,25 @@ const dueLevel = computed(() => taskDueLevel(props.card.task, now.value))
 	margin-block-start: auto;
 }
 
-.home-attention-card__bucket {
+.home-attention-card .home-attention-card__badge {
 	@include compact-task-badge;
 
+	display: inline-flex;
+	align-items: center;
+	gap: .25rem;
+	min-block-size: 0;
+	font-size: inherit;
+}
+
+.home-attention-card__badge.checklist-summary :deep(svg) {
+	margin-inline-end: 0;
+}
+
+.home-attention-card__bucket {
 	background: hsla(var(--primary-hsl), .15);
 	color: var(--primary);
 	font-weight: 600;
+	overflow-wrap: anywhere;
 }
 
 .home-attention-card__project {
@@ -141,13 +161,8 @@ const dueLevel = computed(() => taskDueLevel(props.card.task, now.value))
 }
 
 .home-attention-card__age {
-	gap: .25rem;
-	inline-size: auto;
 	margin-inline-start: auto;
-	padding: 0 .5rem;
-	border-radius: $radius;
 	background: var(--grey-100);
-	font-size: .75rem;
 	white-space: nowrap;
 }
 

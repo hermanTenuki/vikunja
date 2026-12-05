@@ -4,6 +4,7 @@ import {ProjectViewFactory} from '../../factories/project_view'
 import {TaskFactory} from '../../factories/task'
 import {BucketFactory} from '../../factories/bucket'
 import {TaskBucketFactory} from '../../factories/task_buckets'
+import {TaskCommentFactory} from '../../factories/task_comment'
 import {LabelFactory} from '../../factories/labels'
 import {LabelTaskFactory} from '../../factories/label_task'
 import {updateUserSettings} from '../../support/updateUserSettings'
@@ -47,7 +48,7 @@ async function seedTasks(numberOfTasks = 50, startDueDate = new Date()) {
 }
 
 // One project with a manual kanban (Backlog, In progress, Cancelled), starred so that it shows up as a board tile.
-async function seedKanban(apiContext: APIRequestContext, userToken: string) {
+async function seedKanban(apiContext: APIRequestContext, userToken: string, attentionTitle = 'In progress') {
 	const [project] = await ProjectFactory.create(1, {title: 'Goals'})
 	const [view] = await ProjectViewFactory.create(1, {
 		id: 1,
@@ -57,7 +58,7 @@ async function seedKanban(apiContext: APIRequestContext, userToken: string) {
 	})
 	const [backlog, inProgress, cancelled] = await BucketFactory.create(3, {
 		project_view_id: view.id,
-		title: (i: number) => ['Backlog', 'In progress', 'Cancelled'][i - 1],
+		title: (i: number) => ['Backlog', attentionTitle, 'Cancelled'][i - 1],
 	})
 	const starred = await apiContext.post(`projects/${project.id}`, {
 		headers: {Authorization: `Bearer ${userToken}`},
@@ -71,9 +72,15 @@ async function seedTaskInBucket(
 	bucket: {id: number},
 	view: {id: number},
 	task: {id: number, project_id: number, title: string, due_date?: string},
+	enteredAt?: string,
 ) {
 	await TaskFactory.create(1, task, false)
-	await TaskBucketFactory.create(1, {task_id: task.id, bucket_id: bucket.id, project_view_id: view.id}, false)
+	await TaskBucketFactory.create(1, {
+		task_id: task.id,
+		bucket_id: bucket.id,
+		project_view_id: view.id,
+		entered_at: enteredAt,
+	}, false)
 }
 
 test.describe('Home Page Task Overview', () => {
@@ -158,47 +165,144 @@ test.describe('Home Page Task Overview', () => {
 		expect(narrowLong.footerGap).toBeCloseTo(narrowLong.bottomInset, 0)
 	})
 
-	test('Keeps colored task badges as compact as the Kanban done badge', async ({
+	test('Keeps home card badges at a consistent compact size', async ({
 		authenticatedPage: page,
 		apiContext,
 		userToken,
 	}) => {
-		const {project, view, inProgress, cancelled} = await seedKanban(apiContext, userToken)
+		const {project, view, inProgress, cancelled} = await seedKanban(apiContext, userToken, 'In progress this week')
 		const tasks = [
-			{id: 1, title: 'Ordinary deadline', due_date: inDays(40)},
-			{id: 2, title: 'Upcoming deadline', due_date: inDays(20)},
-			{id: 3, title: 'Urgent deadline', due_date: inDays(5)},
-			{id: 4, title: 'Overdue deadline', due_date: inDays(-2)},
-			{id: 5, title: 'Sleeping task', start_date: inDays(3)},
+			{
+				id: 1,
+				title: 'Ordinary deadline',
+				due_date: inDays(40),
+				priority: 1,
+				description: '<span data-checked="true"></span><span data-checked="false"></span>',
+			},
+			{
+				id: 2,
+				title: 'Upcoming deadline',
+				due_date: inDays(20),
+				priority: 2,
+			},
+			{
+				id: 3,
+				title: 'Urgent deadline',
+				due_date: inDays(5),
+				priority: 3,
+			},
+			{
+				id: 4,
+				title: 'Overdue deadline',
+				due_date: inDays(-2),
+				priority: 4,
+			},
+			{
+				id: 5,
+				title: 'Sleeping task',
+				start_date: inDays(25),
+				due_date: inDays(30),
+				priority: 5,
+			},
 			{id: 6, title: 'Done task', done: true},
+			{
+				id: 7,
+				title: 'No priority or deadline',
+				priority: 0,
+			},
 		]
 		for (const task of tasks) {
-			await seedTaskInBucket(task.done ? cancelled : inProgress, view, {...task, project_id: project.id})
+			await seedTaskInBucket(task.done ? cancelled : inProgress, view, {
+				...task,
+				project_id: project.id,
+			}, inDays(-9))
 		}
+		await TaskCommentFactory.create(1, {task_id: 1})
 		await updateUserSettings(apiContext, userToken, {frontend_settings: {home_attention_bucket_ids: [inProgress.id]}})
 
 		await page.goto(`/projects/${project.id}/${view.id}`)
 		const doneBadge = page.locator('.kanban-card .kanban-card__done')
 		await expect(doneBadge).toBeVisible()
-		const height = await doneBadge.evaluate(el => el.getBoundingClientRect().height)
-		const padding = await doneBadge.evaluate(el => getComputedStyle(el).paddingInlineStart)
+		const compact = await doneBadge.evaluate(el => {
+			const style = getComputedStyle(el)
+			return {
+				height: el.getBoundingClientRect().height,
+				paddingBlock: style.paddingBlock,
+				paddingInline: style.paddingInline,
+			}
+		})
 
 		const taskBadges = '.due-date-badge, [data-cy="sleepBadge"]'
 		const kanbanBadges = page.locator('.kanban-card').locator(taskBadges)
 		await expect(kanbanBadges).toHaveCount(5)
 		for (const badge of await kanbanBadges.all()) {
-			expect(await badge.evaluate(el => el.getBoundingClientRect().height)).toBeCloseTo(height, 0)
-			await expect(badge).toHaveCSS('padding-inline-start', padding)
+			expect(await badge.evaluate(el => el.getBoundingClientRect().height)).toBeCloseTo(compact.height, 0)
+			await expect(badge).toHaveCSS('padding-inline', compact.paddingInline)
 		}
 
 		await page.goto('/')
 		const cards = page.getByTestId('homeAttentionCard')
-		await expect(cards).toHaveCount(5)
-		const homeBadges = cards.locator(`${taskBadges}, [data-cy="homeAttentionBucket"]`)
-		await expect(homeBadges).toHaveCount(10)
-		for (const badge of await homeBadges.all()) {
-			expect(await badge.evaluate(el => el.getBoundingClientRect().height)).toBeCloseTo(height, 0)
-			await expect(badge).toHaveCSS('padding-inline-start', padding)
+		await expect(cards).toHaveCount(6)
+		const cardFor = (id: number) => cards.and(page.locator(`[data-task-id="${id}"]`))
+		for (const [index, label] of ['Low', 'Medium', 'High', 'Urgent', 'DO NOW'].entries()) {
+			await expect(cardFor(index + 1).locator('.priority-label')).toHaveText(label)
+		}
+		for (const [index, state] of ['plain', 'horizon', 'soon', 'overdue'].entries()) {
+			await expect(cardFor(index + 1).locator(`.due-date-badge.is-${state}`)).toBeVisible()
+		}
+		await expect(cardFor(5).getByTestId('sleepBadge')).toBeVisible()
+		await expect(cardFor(5).locator('.due-date-badge')).toHaveCount(0)
+		await expect(cardFor(5).getByTestId('homeAttentionAge')).toHaveCount(0)
+		await expect(cardFor(7).locator('.priority-label, .due-date-badge')).toHaveCount(0)
+		await expect(cardFor(1).locator('.checklist-summary')).toBeVisible()
+		await expect(cardFor(1).locator('.comment-count')).toBeVisible()
+
+		const homeBadges = cards.locator([
+			taskBadges,
+			'[data-cy="homeAttentionBucket"]',
+			'[data-cy="homeAttentionAge"]',
+			'.priority-label',
+			'.checklist-summary',
+			'.comment-count',
+		].join(', '))
+		for (const width of [1440, 375]) {
+			await page.setViewportSize({
+				width,
+				height: 900,
+			})
+			await page.reload()
+			await expect(homeBadges).toHaveCount(23)
+			await page.evaluate(() => document.fonts.ready)
+			const metrics = await homeBadges.evaluateAll(badges => badges.map(badge => {
+				const bounds = badge.getBoundingClientRect()
+				const row = badge.parentElement!.getBoundingClientRect()
+				const icon = badge.querySelector('svg')?.getBoundingClientRect()
+				const style = getComputedStyle(badge)
+				return {
+					label: badge.textContent?.trim(),
+					height: bounds.height,
+					paddingBlock: style.paddingBlock,
+					paddingInline: style.paddingInline,
+					iconOffset: icon ? (icon.top + icon.bottom - bounds.top - bounds.bottom) / 2 : null,
+					fitsRow: bounds.left >= row.left - .5 && bounds.right <= row.right + .5,
+					fitsViewport: bounds.left >= 0 && bounds.right <= window.innerWidth,
+				}
+			}))
+			await test.info().attach(`Badge sizes at ${width}px`, {
+				body: JSON.stringify({compact, metrics}),
+				contentType: 'application/json',
+			})
+			for (const badge of metrics) {
+				const context = `${badge.label} at ${width}px`
+				expect(badge.height, context).toBeCloseTo(compact.height, 0)
+				expect(badge.paddingBlock, context).toBe(compact.paddingBlock)
+				expect(badge.paddingInline, context).toBe(compact.paddingInline)
+				if (badge.iconOffset !== null) {
+					expect(badge.iconOffset, context).toBeCloseTo(0, 0)
+				}
+				expect(badge.fitsRow, context).toBe(true)
+				expect(badge.fitsViewport, context).toBe(true)
+			}
 		}
 	})
 
