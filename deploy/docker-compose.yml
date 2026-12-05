@@ -1,19 +1,44 @@
-# Vikunja from this fork (branch v2.8.0-dev), SQLite.
+# Vikunja from this fork (branch v2.8.0-dev), PostgreSQL.
 # Image is built by .github/workflows/fork-image.yml.
 name: vikunja
 
 services:
+  postgres:
+    image: postgres:16.15-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vikunja
+      POSTGRES_USER: vikunja
+      POSTGRES_PASSWORD: ${VIKUNJA_DATABASE_PASSWORD:?Set VIKUNJA_DATABASE_PASSWORD in the Compose environment}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, vikunja, -d, vikunja]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
   vikunja:
     # Pin a v2.8.0-build-N tag or select an existing build-N tag for rollback.
     image: ghcr.io/hermantenuki/vikunja:${IMAGE_TAG:-latest}
     restart: unless-stopped
-    env_file: .env
+    env_file: ${COMPOSE_APP_SETTINGS_FILE:-.env}
+    environment:
+      VIKUNJA_DATABASE_TYPE: postgres
+      VIKUNJA_DATABASE_HOST: postgres:5432
+      VIKUNJA_DATABASE_DATABASE: vikunja
+      VIKUNJA_DATABASE_USER: vikunja
+      VIKUNJA_DATABASE_PASSWORD: ${VIKUNJA_DATABASE_PASSWORD:?Set VIKUNJA_DATABASE_PASSWORD in the Compose environment}
+      VIKUNJA_DATABASE_SSLMODE: disable
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "${VIKUNJA_BIND_IP:-127.0.0.1}:${VIKUNJA_PORT:-3456}:3456"
     volumes:
-      # Both directories must be owned by uid 1000, the user the image runs as.
-      - ./data/db:/db
-      - ./data/files:/app/vikunja/files
+      # Must be writable by uid 1000. Keep SQLite's data/files separate for rollback.
+      - ./data/postgres-files:/app/vikunja/files
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -25,3 +50,6 @@ services:
       options:
         max-size: 10m
         max-file: "3"
+
+volumes:
+  postgres-data:

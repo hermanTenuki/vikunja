@@ -30,11 +30,23 @@
 
 Workflow публикует образ `ghcr.io/hermantenuki/vikunja` для `linux/amd64` с точным тегом релиза и тегом `latest`. Бинарник и фронтенд получают тег релиза как версию. В окне «О Vikunja» этот тег виден и при запуске образа по `latest`. Теги upstream, например `v2.8.0`, служат базой для переноса доработок. Теги форка с `-build-` исключены из upstream CI.
 
-Сервер запускает образ через [`deploy/`](deploy/). Переменные задаются в `.env` по образцу `.env.example`.
+Сервер запускает образ через [`deploy/`](deploy/) с PostgreSQL 16.15. Если уже есть установка на SQLite, сначала выполни шаги из раздела [«Переход с SQLite»](#переход-с-sqlite).
+
+Из `deploy/` задай в `.env` настройки экземпляра и ограничь доступ к файлу (`chmod 600 .env`):
 
 - Если `IMAGE_TAG` пуст или отсутствует, Compose берёт `latest`.
 - Чтобы закрепить версию или откатить образ, задай в `IMAGE_TAG` точный тег нужной сборки, например `v2.8.0-build-12`.
 - Уже опубликованные образы `build-N` по-прежнему доступны по старому тегу, например `IMAGE_TAG=build-11`. В них отображается версия бинарника, записанная при старой сборке. Новые релизы публикуются в новом формате.
+- `VIKUNJA_DATABASE_PASSWORD` обязателен. Сгенерируй длинный случайный пароль, например `openssl rand -hex 32`, и сохрани его в закрытом файле настроек. Compose передаёт его PostgreSQL и Vikunja. Старые значения `VIKUNJA_DATABASE_TYPE` и `VIKUNJA_DATABASE_PATH` для SQLite можно удалить после перехода.
+- Compose читает `.env` для подстановки переменных. Если файл расположен в другом месте, укажи его через `docker compose --env-file …` и задай `COMPOSE_APP_SETTINGS_FILE` с путём к нему, чтобы Vikunja также получила настройки приложения.
+
+PostgreSQL слушает только в сети Compose. Vikunja подключается к `postgres:5432` под пользователем `vikunja` к базе `vikunja` и ждёт готовности сервера перед запуском миграций. PostgreSQL хранит данные в именованном томе `postgres-data`. Пароль из файла инициализирует роль при первом запуске пустого тома. Для смены пароля на существующем томе сначала измени пароль роли в PostgreSQL, затем обнови файл настроек и пересоздай контейнер Vikunja.
+
+Для новой установки создай каталог вложений перед запуском (команда для Linux, с правами администратора):
+
+```bash
+install -d -m 0750 -o 1000 -g 1000 data/postgres-files
+```
 
 Перед обновлением сними дамп и запиши точный тег текущего образа. После выбора тега выполни из `deploy/`:
 
@@ -47,41 +59,64 @@ docker compose pull && docker compose up -d
 Для личной установки после создания или переноса учётной записи задай `VIKUNJA_SERVICE_ENABLEREGISTRATION=false`.
 Для прямого доступа из LAN задай `VIKUNJA_BIND_IP` равным LAN-адресу сервера и укажи адрес, по которому клиенты открывают Vikunja, в `VIKUNJA_SERVICE_PUBLICURL`.
 
-## Дамп
+## Резервное копирование PostgreSQL
 
-Все команды запускаются из `deploy/`.
-
-Снять дамп и скопировать его на хост:
+Выполни из `deploy/` с правами на чтение вложений. На время копирования останови Vikunja, чтобы база и файлы соответствовали одному состоянию. PostgreSQL остаётся запущенным.
 
 ```bash
-NAME=vikunja-dump-$(date +%F-%H%M)
-docker compose exec -T vikunja /app/vikunja/vikunja dump -p /tmp -f "$NAME"
-docker compose cp "vikunja:/tmp/$NAME.zip" ./
-```
-
-Для восстановления выбери в `IMAGE_TAG` точный тег образа, которым снимали дамп. При восстановлении текущая БД стирается.
-
-```bash
-docker compose pull vikunja &&
+umask 077
+BACKUP=data/backups/postgres-$(date +%F-%H%M%S)
+mkdir -p data/backups
+mkdir "$BACKUP" &&
   docker compose stop vikunja &&
-  cp "$NAME.zip" data/db/ &&
-  chown 1000:1000 "data/db/$NAME.zip" &&
-  printf 'Yes, I understand\n\n' | docker compose run --rm -T vikunja restore "/db/$NAME.zip"
+  docker compose exec -T postgres pg_dump -U vikunja -d vikunja -Fc > "$BACKUP/database.dump" &&
+  tar -cf "$BACKUP/files.tar" -C data/postgres-files . &&
+  docker compose up -d vikunja
 ```
 
-Перед запуском проверь вывод `restore` на ошибки. Команда может вернуть код `0` даже при неудачном восстановлении. При включённых логах уровня `INFO` успешное восстановление подтверждает сообщение `Done restoring dump.`
+Держи `database.dump` и `files.tar` вместе. Сохрани также точный тег образа Vikunja и настройки экземпляра. Копию вне сервера храни в зашифрованном виде. Для PostgreSQL используй этот способ. Восстановление ZIP от `vikunja dump` в этой версии может прерваться, если в JSON-поле PostgreSQL есть SQL `NULL` (например, в `users.frontend_settings`).
+
+### Восстановление PostgreSQL
+
+Выбери тот же тег Vikunja, что был при копировании. Для восстановления используй отдельную копию `deploy/` с пустым томом PostgreSQL, пустым каталогом `data/postgres-files/` и свободным портом. В настройках этой копии задай отдельное имя Compose-проекта (`COMPOSE_PROJECT_NAME=vikunja-restore`). Подготовь каталог вложений с доступом UID 1000 на запись. Распакуй файлы на хосте с правами, позволяющими сохранить числовые UID и GID из архива. Задай `BACKUP` путём к каталогу с обоими файлами резервной копии.
 
 ```bash
-docker compose up -d vikunja
+docker compose up -d --wait postgres &&
+  docker compose exec -T postgres pg_restore -U vikunja -d vikunja \
+    --exit-on-error --single-transaction < "$BACKUP/database.dump" &&
+  tar --numeric-owner -xf "$BACKUP/files.tar" -C data/postgres-files &&
+  docker compose up -d vikunja
 ```
 
-Особенности:
-- **`-p /tmp` обязателен.** Папка по умолчанию `/app/vikunja/` принадлежит root, и без `-p` дамп падает с `permission denied`.
-- **Имя файла должно быть новым.** Существующий файл дамп не перезаписывает.
-- **Нужен `chown`.** Дамп создаётся с правами `0600`, а после `docker compose cp` его владелец — root.
-- **Версии должны совпадать.** Restore сверяет версию из дампа с версией бинарника. Для старого дампа используй соответствующий `build-N`, для нового — `v2.8.0-build-N`. Если `latest` уже указывает на другую сборку, он не подходит для восстановления.
-- **Дамп снимается до обновления образа.** `dump`, как и старт сервера, сначала прогоняет миграции.
-- **В архиве лежит `.env` с секретами.** Копия вне сервера хранится только зашифрованной.
+Проверь вход, проекты, задачи, связи и скачивание вложения. Сохрани прежний экземпляр до проверки восстановленного.
+
+## Переход с SQLite
+
+1. Сохрани исходный Compose рядом под именем `docker-compose.sqlite.yml`, его настройки и точный тег образа. До остановки рабочего экземпляра повтори шаги 2–3 в отдельном Compose-проекте на копии исходного SQLite и его вложений.
+2. С зафиксированным тегом останови Vikunja на SQLite и сними финальный дамп. Сохрани исходные `data/db/` и `data/files/` для отката. Оставь старый экземпляр остановленным до переключения.
+
+   ```bash
+   install -d -m 0700 -o 1000 -g 1000 data/backups
+   NAME=vikunja-sqlite-$(date +%F-%H%M%S)
+   docker compose -f docker-compose.sqlite.yml stop vikunja &&
+     docker compose -f docker-compose.sqlite.yml run --rm -T \
+       -v "$PWD/data/backups:/backups" vikunja dump -p /backups -f "$NAME" &&
+     unzip -tq "data/backups/$NAME.zip"
+   ```
+
+   Дамп содержит таблицы, вложения и настройки, в том числе секреты. Проверь сообщение `Done creating dump` и результат `unzip -tq`.
+
+3. Подготовь новые настройки, пустые `data/postgres-files/` и том PostgreSQL. Используй образ Vikunja той же версии, которой снял дамп. Задай `NAME` равным имени ZIP без расширения. UID 1000 нужен доступ на чтение архива и на запись в каталог вложений. Команда `restore` стирает данные из целевой базы. Флаг `--preserve-config` сохраняет настройки PostgreSQL.
+
+   ```bash
+   docker compose up -d --wait postgres &&
+     printf 'Yes, I understand\n' | docker compose run --rm -T \
+       -v "$PWD/data/backups:/backups:ro" vikunja restore --preserve-config "/backups/$NAME.zip"
+   ```
+
+   Проверь вывод на ошибки и сообщение `Done restoring dump.` на уровне `INFO`. Команда может вернуть код `0` даже при ошибке. Затем запусти `docker compose up -d vikunja` и проверь вход, проекты, задачи, связи и вложения до возобновления записи. Образ Vikunja можно обновить отдельным шагом после переноса.
+
+4. Для отката останови новые сервисы, верни исходные настройки и подними приложение из `docker-compose.sqlite.yml` с сохранённым тегом. Откат возвращает состояние SQLite на момент остановки. Записи, сделанные после переключения, останутся в PostgreSQL.
 
 ## Тесты и линтеры
 
