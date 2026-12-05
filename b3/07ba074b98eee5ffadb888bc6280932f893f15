@@ -1,0 +1,33 @@
+frontend/tests/e2e/task/overview.spec.ts
+  s_347ef38f8e289f::t_54170ad9e63fb4 98-120,122,129-133,137,139-141
+  s_347ef38f8e289f::t_4883776bd35fc1 121,123-128,134-136,138
+frontend/src/components/misc/Done.vue
+  s_347ef38f8e289f::t_a0fa071120178d 35
+frontend/src/components/tasks/partials/DueDateBadge.vue
+  s_347ef38f8e289f::t_a0fa071120178d 7-14,39-40,44,74-75
+  s_347ef38f8e289f::t_27a9d336bf91ae 76-77
+frontend/src/components/tasks/partials/KanbanCard.vue
+  s_347ef38f8e289f::t_a0fa071120178d 27
+frontend/src/components/home/HomeAttentionCard.vue
+  s_347ef38f8e289f::t_a0fa071120178d 128-129
+frontend/src/styles/common-imports.scss
+  s_347ef38f8e289f::t_a0fa071120178d 46-51
+frontend/src/components/tasks/partials/SleepBadge.vue
+  s_347ef38f8e289f::t_a0fa071120178d 39-40,46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b307ba074b98eee5ffadb888bc6280932f893f15",
+  "prompts": {},
+  "sessions": {
+    "s_347ef38f8e289f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24792-693c-7cf2-88b5-ba70afb26c9d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
