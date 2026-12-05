@@ -1,0 +1,30 @@
+frontend/tests/e2e/project/project-view-gantt.spec.ts
+  s_1d907a3cde673e::t_8c53540de56993 89-103
+frontend/src/helpers/task.ts
+  s_1d907a3cde673e::t_088da506981ba5 8,192-193,203
+frontend/src/helpers/task.test.ts
+  s_1d907a3cde673e::t_8c53540de56993 25,192
+frontend/tests/e2e/project/project-view-list.spec.ts
+  s_1d907a3cde673e::t_8c53540de56993 22-26,42,47,49-55,69-70,81-85
+  s_1d907a3cde673e::t_a2d43c2cc13f64 43-46,48
+frontend/src/components/project/views/ProjectGantt.vue
+  s_1d907a3cde673e::t_088da506981ba5 86,132
+frontend/tests/e2e/project/project-view-kanban.spec.ts
+  s_1d907a3cde673e::t_1ee3de5979b35a 172-173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "27a24d0e495d59abb53a237a72df959dd2cac679",
+  "prompts": {},
+  "sessions": {
+    "s_1d907a3cde673e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a247d6-a38b-7542-9960-60061c353da8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
