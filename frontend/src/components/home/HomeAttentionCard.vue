@@ -125,8 +125,8 @@ const dueLevel = computed(() => taskDueLevel(props.card.task, now.value))
 }
 
 .home-attention-card__bucket {
-	padding: 0 .5rem;
-	border-radius: $radius;
+	@include compact-task-badge;
+
 	background: hsla(var(--primary-hsl), .15);
 	color: var(--primary);
 	font-weight: 600;

@@ -36,14 +36,14 @@ const tooltip = computed(() => t('task.sleep.tooltip', {date: formatSleepStartDa
 <style lang="scss" scoped>
 // Opaque colors on purpose: --white is overridden on cards with a custom color.
 .sleep-badge {
+	@include compact-task-badge;
+
 	display: inline-flex;
 	align-items: center;
 	gap: .25rem;
-	padding: 0 .5rem;
-	border-radius: $radius;
 	background: hsl(214, 90%, 91%);
 	color: hsl(218, 70%, 28%);
-	font-size: .85rem;
+	font-size: .8rem;
 	white-space: nowrap;
 }
 

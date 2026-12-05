@@ -24,7 +24,7 @@
 			class="tw:w-full"
 		>
 		<div class="p-2">
-			<div class="tw:flex tw:justify-between">
+			<div class="tw:flex tw:items-start tw:justify-between">
 				<span class="task-id">
 					<Done
 						class="kanban-card__done"
@@ -358,14 +358,6 @@ $task-background: var(--white);
 		text-decoration: none;
 	}
 
-	.due-date {
-		float: inline-end;
-		display: flex;
-		align-items: center;
-		padding: 0 .25rem;
-		font-size: .85rem;
-	}
-
 	.label-wrapper .tag {
 		margin: .5rem .5rem 0 0;
 	}
@@ -411,17 +403,8 @@ $task-background: var(--white);
 	.footer .icon,
 	.priority-label {
 		background: var(--grey-100);
-	}
-
-	.footer .icon,
-	.due-date,
-	.priority-label {
 		border-radius: $radius;
 		padding: 0 .5rem;
-	}
-
-	.due-date.is-plain {
-		background: var(--grey-100);
 	}
 
 	.task-id, .project-title {

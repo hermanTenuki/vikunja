@@ -32,6 +32,6 @@ withDefaults(defineProps<{
 }
 
 .is-done--small {
-	padding: .2rem .3rem;
+	@include compact-task-badge;
 }
 </style>

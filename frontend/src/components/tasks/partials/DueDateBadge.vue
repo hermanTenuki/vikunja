@@ -4,13 +4,14 @@
 		class="due-date-badge"
 		:class="`is-${level}`"
 	>
-		<span class="icon">
-			<OverdueIndicator v-if="level === 'overdue'" />
-			<Icon
-				v-else
-				:icon="icon"
-			/>
-		</span>
+		<OverdueIndicator
+			v-if="level === 'overdue'"
+			class="due-date-badge__overdue-icon"
+		/>
+		<Icon
+			v-else
+			:icon="icon"
+		/>
 		<time :datetime="formatISO(dueDate)">{{ formatDisplayDate(dueDate) }}</time>
 	</span>
 </template>
@@ -35,11 +36,12 @@ const icon = computed<IconProp>(() => props.level === 'plain' ? ['far', 'calenda
 
 <style lang="scss" scoped>
 .due-date-badge {
+	@include compact-task-badge;
+
 	display: inline-flex;
 	align-items: center;
 	gap: .25rem;
-	padding: 0 .5rem;
-	border-radius: $radius;
+	font-size: .8rem;
 	white-space: nowrap;
 
 	&.is-plain {
@@ -67,6 +69,10 @@ const icon = computed<IconProp>(() => props.level === 'plain' ? ['far', 'calenda
 		background: hsl(3, 100%, 92%);
 		color: hsl(3.3, 100%, 38%);
 	}
+}
+
+.due-date-badge__overdue-icon {
+	display: inline-flex;
 }
 
 .dark .due-date-badge {

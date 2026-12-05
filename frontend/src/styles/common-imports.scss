@@ -43,3 +43,9 @@ $close-button-min-space: 84px;
 @mixin focus-ring {
   box-shadow: 0 0 0 2px hsla(var(--primary-hsl), 0.5);
 }
+
+@mixin compact-task-badge {
+  padding: .2rem .3rem;
+  line-height: 1;
+  border-radius: 4px;
+}

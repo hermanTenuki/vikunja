@@ -95,6 +95,50 @@ test.describe('Home Page Task Overview', () => {
 		await expect(page).toHaveURL(/\/tasks\/1$/)
 	})
 
+	test('Keeps colored task badges as compact as the Kanban done badge', async ({
+		authenticatedPage: page,
+		apiContext,
+		userToken,
+	}) => {
+		const {project, view, inProgress, cancelled} = await seedKanban(apiContext, userToken)
+		const tasks = [
+			{id: 1, title: 'Ordinary deadline', due_date: inDays(40)},
+			{id: 2, title: 'Upcoming deadline', due_date: inDays(20)},
+			{id: 3, title: 'Urgent deadline', due_date: inDays(5)},
+			{id: 4, title: 'Overdue deadline', due_date: inDays(-2)},
+			{id: 5, title: 'Sleeping task', start_date: inDays(3)},
+			{id: 6, title: 'Done task', done: true},
+		]
+		for (const task of tasks) {
+			await seedTaskInBucket(task.done ? cancelled : inProgress, view, {...task, project_id: project.id})
+		}
+		await updateUserSettings(apiContext, userToken, {frontend_settings: {home_attention_bucket_ids: [inProgress.id]}})
+
+		await page.goto(`/projects/${project.id}/${view.id}`)
+		const doneBadge = page.locator('.kanban-card .kanban-card__done')
+		await expect(doneBadge).toBeVisible()
+		const height = await doneBadge.evaluate(el => el.getBoundingClientRect().height)
+		const padding = await doneBadge.evaluate(el => getComputedStyle(el).paddingInlineStart)
+
+		const taskBadges = '.due-date-badge, [data-cy="sleepBadge"]'
+		const kanbanBadges = page.locator('.kanban-card').locator(taskBadges)
+		await expect(kanbanBadges).toHaveCount(5)
+		for (const badge of await kanbanBadges.all()) {
+			expect(await badge.evaluate(el => el.getBoundingClientRect().height)).toBeCloseTo(height, 0)
+			await expect(badge).toHaveCSS('padding-inline-start', padding)
+		}
+
+		await page.goto('/')
+		const cards = page.getByTestId('homeAttentionCard')
+		await expect(cards).toHaveCount(5)
+		const homeBadges = cards.locator(`${taskBadges}, [data-cy="homeAttentionBucket"]`)
+		await expect(homeBadges).toHaveCount(10)
+		for (const badge of await homeBadges.all()) {
+			expect(await badge.evaluate(el => el.getBoundingClientRect().height)).toBeCloseTo(height, 0)
+			await expect(badge).toHaveCSS('padding-inline-start', padding)
+		}
+	})
+
 	test('Should leave a task in a bucket hidden from the home page out of the upcoming deadlines and the board tile', async ({authenticatedPage: page, apiContext, userToken}) => {
 		const {project, view, backlog, cancelled} = await seedKanban(apiContext, userToken)
 		await seedTaskInBucket(cancelled, view, {id: 1, project_id: project.id, title: 'Cancelled soon', due_date: inDays(2)})
