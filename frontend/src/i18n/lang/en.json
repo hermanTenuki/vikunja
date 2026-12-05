@@ -1175,6 +1175,8 @@
       "duePast": "Was due {at}",
       "overdue": "Overdue",
       "closeTaskDetail": "Close task detail",
+      "copyLink": "Copy task link",
+      "linkCopied": "Task link copied",
       "title": "Task detail",
       "markAsDone": "Mark '{task}' as done",
       "scrollToBottom": "Scroll to bottom",

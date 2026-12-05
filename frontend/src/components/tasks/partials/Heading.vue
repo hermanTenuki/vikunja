@@ -11,6 +11,14 @@
 						{{ textIdentifier }}
 					</span>
 				</BaseButton>
+				<BaseButton
+					v-tooltip="$t('task.detail.copyLink')"
+					:aria-label="$t('task.detail.copyLink')"
+					class="d-print-none tw:inline-flex tw:size-8 tw:shrink-0 tw:items-center tw:justify-center tw:rounded-sm tw:hover:bg-(--grey-100)"
+					@click="copyUrl"
+				>
+					<Icon icon="link" />
+				</BaseButton>
 			</div>
 			<Done
 				:is-done="task.done"
@@ -65,7 +73,7 @@ import {ref, computed, onMounted, onBeforeUnmount, watch} from 'vue'
 import {useRouter} from 'vue-router'
 import {useI18n} from 'vue-i18n'
 
-import {error} from '@/message'
+import {error, success} from '@/message'
 import BaseButton from '@/components/base/BaseButton.vue'
 import CustomTransition from '@/components/misc/CustomTransition.vue'
 import ColorBubble from '@/components/misc/ColorBubble.vue'
@@ -94,10 +102,12 @@ const copy = useCopyToClipboard()
 const {t} = useI18n({useScope: 'global'})
 
 async function copyUrl() {
-	const route = router.resolve({name: 'task.detail', query: {taskId: props.task.id}})
+	const route = router.resolve({name: 'task.detail', params: {id: props.task.id}})
 	const absoluteURL = new URL(route.href, window.location.href).href
 
-	await copy(absoluteURL)
+	if (await copy(absoluteURL)) {
+		success(t('task.detail.linkCopied'))
+	}
 }
 
 const updateTask = useUpdateTaskMutation()

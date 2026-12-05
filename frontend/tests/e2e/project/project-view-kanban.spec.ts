@@ -716,6 +716,36 @@ test.describe('Project View Kanban', () => {
 		await expect(page.locator('.project-kanban .filter-container .base-button')).toBeVisible()
 	})
 
+	for (const clipboard of ['native', 'fallback']) {
+		test(`Copies a standalone task link from the Kanban dialog (${clipboard})`, async ({authenticatedPage: page}) => {
+			const {task, view, project} = await createSingleTaskInBucket(1, {id: 42})
+			await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+			await page.goto(`/projects/${project.id}/${view.id}`)
+			await page.locator('.kanban .task').filter({hasText: task.title}).click()
+
+			const dialog = page.getByRole('dialog', {name: 'Task detail'})
+			const copyLink = dialog.getByRole('button', {name: 'Copy task link'})
+			await copyLink.focus()
+			if (clipboard === 'fallback') {
+				await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {configurable: true, value: undefined}))
+			}
+			await copyLink.press('Enter')
+			await expect(dialog.getByRole('status').getByText('Task link copied', {exact: true})).toBeVisible()
+			await expect(copyLink).toBeFocused()
+			if (clipboard === 'fallback') {
+				await page.evaluate(() => Reflect.deleteProperty(navigator, 'clipboard'))
+			}
+
+			const copiedUrl = await page.evaluate(() => navigator.clipboard.readText())
+			expect(copiedUrl).toBe(`${new URL(page.url()).origin}/tasks/${task.id}`)
+			const standalonePage = await page.context().newPage()
+			await standalonePage.goto(copiedUrl)
+			await expect(standalonePage.getByRole('button', {name: 'Back to project'})).toBeVisible()
+			await expect(standalonePage.getByRole('heading', {name: 'Title'})).toHaveText(task.title)
+			await expect(standalonePage.getByRole('dialog', {name: 'Task detail'})).toHaveCount(0)
+		})
+	}
+
 	test('Should remove a task from the board when deleting it', async ({
 		authenticatedPage: page,
 		apiContext,
