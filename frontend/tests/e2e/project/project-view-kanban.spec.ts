@@ -734,23 +734,33 @@ test.describe('Project View Kanban', () => {
 		await expect(page.locator('.project-kanban .filter-container .base-button')).toBeVisible()
 	})
 
-	for (const clipboard of ['native', 'fallback']) {
-		test(`Copies a standalone task link from the Kanban dialog (${clipboard})`, async ({authenticatedPage: page}) => {
-			const {task, view, project} = await createSingleTaskInBucket(1, {id: 42})
+	for (const useFallback of [false, true]) {
+		test(`Copies a standalone task link using the task number (${useFallback ? 'keyboard fallback' : 'click'})`, async ({
+			authenticatedPage: page,
+		}) => {
+			const {task, view, project} = await createSingleTaskInBucket(1, {
+				id: 42,
+				index: 7,
+			})
 			await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
 			await page.goto(`/projects/${project.id}/${view.id}`)
 			await page.locator('.kanban .task').filter({hasText: task.title}).click()
 
 			const dialog = page.getByRole('dialog', {name: 'Task detail'})
-			const copyLink = dialog.getByRole('button', {name: 'Copy task link'})
-			await copyLink.focus()
-			if (clipboard === 'fallback') {
+			const copyLink = dialog.getByRole('button', {name: /Copy task link/})
+			await expect(copyLink).toHaveText(`#${task.index}`)
+			if (useFallback) {
 				await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {configurable: true, value: undefined}))
+				await dialog.getByRole('heading', {name: 'Title'}).focus()
+				await page.keyboard.press('Shift+Tab')
+				await expect(copyLink).toBeFocused()
+				await page.keyboard.press('Enter')
+			} else {
+				await copyLink.click()
 			}
-			await copyLink.press('Enter')
 			await expect(dialog.getByRole('status').getByText('Task link copied', {exact: true})).toBeVisible()
 			await expect(copyLink).toBeFocused()
-			if (clipboard === 'fallback') {
+			if (useFallback) {
 				await page.evaluate(() => Reflect.deleteProperty(navigator, 'clipboard'))
 			}
 

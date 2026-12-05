@@ -6,18 +6,14 @@
 					v-if="task.hex_color !== ''"
 					:color="getHexColor(task.hex_color)"
 				/>
-				<BaseButton @click="copyUrl">
+				<BaseButton
+					v-tooltip="$t('task.detail.copyLink')"
+					:aria-label="`${textIdentifier}, ${$t('task.detail.copyLink')}`"
+					@click="copyUrl"
+				>
 					<span class="title task-id">
 						{{ textIdentifier }}
 					</span>
-				</BaseButton>
-				<BaseButton
-					v-tooltip="$t('task.detail.copyLink')"
-					:aria-label="$t('task.detail.copyLink')"
-					class="d-print-none tw:inline-flex tw:size-8 tw:shrink-0 tw:items-center tw:justify-center tw:rounded-sm tw:hover:bg-(--grey-100)"
-					@click="copyUrl"
-				>
-					<Icon icon="link" />
 				</BaseButton>
 			</div>
 			<Done
