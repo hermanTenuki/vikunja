@@ -28,7 +28,7 @@
 				<Card
 					:padding="false"
 					:has-content="false"
-					class="has-overflow"
+					class="has-overflow project-view-card"
 				>
 					<AddTask
 						v-if="!project?.is_archived && canWrite"
@@ -399,14 +399,6 @@ onBeforeUnmount(() => {
 
 	&:active {
 		cursor: grabbing;
-	}
-}
-
-.list-view {
-	padding-block-end: 1rem;
-
-	:deep(.card) {
-		margin-block-end: 0;
 	}
 }
 </style>

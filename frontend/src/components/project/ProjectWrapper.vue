@@ -262,6 +262,10 @@ function getViewRoute(view: ProjectView) {
 </script>
 
 <style lang="scss" scoped>
+:deep(.card.project-view-card) {
+	margin-block-end: 0;
+}
+
 .switch-view-container {
 	position: relative;
 	min-block-size: $switch-view-height;

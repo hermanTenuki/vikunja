@@ -927,8 +927,26 @@ $crazy-height-calculation: '100vh - 4.5rem - 1.5rem - 1rem - 1.5rem - 11px';
 $crazy-height-calculation-tasks: '#{$crazy-height-calculation} - 1rem - 2.5rem - 2rem - #{$button-height} - 1rem';
 $filter-container-height: '1rem - #{$switch-view-height}';
 
-.app-content .project-kanban.has-compact-view-actions .kanban {
-	block-size: calc(100dvh - #{$navbar-height + 1.5rem} - var(--bottom-banners-end-height, 0px));
+.app-content > .project-kanban {
+	display: flex;
+	flex-direction: column;
+
+	&.has-compact-view-actions {
+		padding-block-end: var(--bottom-banners-end-height, 0);
+	}
+
+	> .kanban-view {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		// Leave room to scroll a bucket when the controls fill most of the screen.
+		min-block-size: $bucket-header-height * 2;
+	}
+
+	.kanban {
+		flex: 1;
+		block-size: auto;
+	}
 }
 
 .kanban {

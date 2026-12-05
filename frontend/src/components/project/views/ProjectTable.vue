@@ -96,6 +96,7 @@
 				<Card
 					:padding="false"
 					:has-content="false"
+					class="project-view-card"
 				>
 					<div class="has-horizontal-overflow">
 						<table class="table has-actions is-hoverable is-fullwidth mbe-0">

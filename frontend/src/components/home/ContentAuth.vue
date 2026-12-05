@@ -187,7 +187,7 @@ onBeforeUnmount(() => {
 .app-container {
 	min-block-size: calc(100vh - 65px);
 
-	@media screen and (max-width: $tablet) {
+	@media screen and (width < $tablet) {
 		padding-block-start: $navbar-height;
 	}
 }
@@ -202,7 +202,7 @@ onBeforeUnmount(() => {
 	// TODO refactor: DRY `transition-timing-function` with `./Navigation.vue`.
 	transition: margin-inline-start $transition-duration;
 
-	@media screen and (max-width: $tablet) {
+	@media screen and (width < $tablet) {
 		margin-inline-start: 0;
 		margin-inline-end: 0;
 		min-block-size: calc(100vh - 4rem);
@@ -221,6 +221,11 @@ onBeforeUnmount(() => {
 	// Used to make sure the spinner is always in the middle while loading
 	> .loader-container {
 		min-block-size: calc(100vh - #{$navbar-height + 1.5rem + 1rem});
+	}
+
+	> :deep(.project-kanban) {
+		block-size: calc(100dvh - #{$navbar-height + 1.5rem});
+		min-block-size: 0;
 	}
 
 	// FIXME: This should be somehow defined inside Card.vue

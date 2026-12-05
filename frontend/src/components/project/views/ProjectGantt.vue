@@ -47,7 +47,7 @@
 				<Card
 					:has-content="false"
 					:padding="false"
-					class="has-overflow"
+					class="has-overflow project-view-card"
 				>
 					<GanttChart
 						:filters="filters"
@@ -150,7 +150,6 @@ const dateRange = computed({
 
 <style lang="scss" scoped>
 .gantt-chart-container {
-	padding-block-end: 1rem;
 	position: relative;
 	z-index: 0;
 }
