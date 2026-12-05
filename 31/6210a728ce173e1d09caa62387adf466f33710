@@ -1,0 +1,64 @@
+frontend/src/client/queries/taskMutations.ts
+  s_4795468d04884c::t_393605148e7e28 89,113,418-421
+  s_4795468d04884c::t_2b25d5211df68f 97-98,108
+  s_4795468d04884c::t_44d2d9e9f6bd11 111
+frontend/src/helpers/task.ts
+  s_4795468d04884c::t_393605148e7e28 137
+  s_4795468d04884c::t_2b25d5211df68f 1,118-123,134-136,139-161
+  s_4795468d04884c::t_44d2d9e9f6bd11 132,162
+pkg/models/task_position.go
+  s_4795468d04884c::t_ffaa2bba9d14aa 54-55,335,400
+  s_4795468d04884c::t_2abb8a8620c1fe 305-334,336-338
+pkg/models/tasks_test.go
+  s_4795468d04884c::t_77b67dbc921c9c 910,913-914,917-921,923
+  s_4795468d04884c::t_56d2ab48adf6a6 1198-1203
+  s_4795468d04884c::t_ffaa2bba9d14aa 899
+  s_4795468d04884c::t_46d88ebc42baa0 922
+  s_4795468d04884c::t_c19a0f228fcbfd 858-898,900-909,911-912,915-916,924-947
+frontend/tests/e2e/project/project-view-kanban.spec.ts
+  s_4795468d04884c::t_b6aa2e51498e0f 615,629-630,632-634,636-642,644,652,666,670
+  s_4795468d04884c::t_25c87d8e13851a 682
+  s_4795468d04884c::t_cd1d095f126147 662-663
+  s_4795468d04884c::t_f437bc0f27ed9f 651
+  s_4795468d04884c::t_bb7f76505af011 664,683
+  s_4795468d04884c::t_7e637add73a83d 684-687
+pkg/models/kanban_task_bucket_test.go
+  s_4795468d04884c::t_77b67dbc921c9c 162,166-180,192-194,204-218
+pkg/models/listeners_test.go
+  s_4795468d04884c::t_77b67dbc921c9c 860-877,885-889
+pkg/models/tasks.go
+  s_4795468d04884c::t_2abb8a8620c1fe 1372,1437,1620,1639,1864,1904,1909-1917,1947
+  s_4795468d04884c::t_44d2d9e9f6bd11 191,1857-1858
+pkg/models/kanban_task_bucket.go
+  s_4795468d04884c::t_393605148e7e28 119,321-322
+  s_4795468d04884c::t_46d88ebc42baa0 232-233,252-287
+  s_4795468d04884c::t_03c6c1da2873d2 288-289
+pkg/models/saved_filters.go
+  s_4795468d04884c::t_393605148e7e28 621-627
+pkg/models/listeners.go
+  s_4795468d04884c::t_393605148e7e28 1162-1164
+  s_4795468d04884c::t_40bd6e365c9117 1165-1166
+frontend/src/client/queries/taskMutations.test.ts
+  s_4795468d04884c::t_44d2d9e9f6bd11 751-753,818-838,840-850,852-858,908
+  s_4795468d04884c::t_231502fdf8bc58 750,754-817,839,851
+  s_4795468d04884c::t_84e2cccfb908d8 684,688,693,695-708,710,717-727,734-740,859-907
+  s_4795468d04884c::t_ae889c9d2d8779 909
+frontend/src/client/generated/types.gen.ts
+  s_4795468d04884c::t_8b1304bcd4fe5f 2371,2605-2608,2728,3448
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "316210a728ce173e1d09caa62387adf466f33710",
+  "prompts": {},
+  "sessions": {
+    "s_4795468d04884c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a247a4-de1b-7d23-ae2f-8b9566aa1000",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
