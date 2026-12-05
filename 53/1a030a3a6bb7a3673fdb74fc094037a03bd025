@@ -1,0 +1,36 @@
+frontend/tests/e2e/project/project-view-scrolling.spec.ts
+  s_d7e46da6d35ff1::t_ded12d83220225 1-65,72-107,112-116,125-144
+  s_d7e46da6d35ff1::t_38629f8c25d5be 117-124
+  s_d7e46da6d35ff1::t_102b50fe975019 66-71,108-111
+frontend/src/components/project/views/ProjectList.vue
+  s_d7e46da6d35ff1::t_aab3e55eedf0dd 31
+frontend/src/components/project/views/ProjectGantt.vue
+  s_d7e46da6d35ff1::t_aab3e55eedf0dd 50
+frontend/src/components/project/views/ProjectTable.vue
+  s_d7e46da6d35ff1::t_aab3e55eedf0dd 99
+frontend/src/components/home/ContentAuth.vue
+  s_d7e46da6d35ff1::t_aab3e55eedf0dd 190,205,227-228
+  s_d7e46da6d35ff1::t_38629f8c25d5be 226
+  s_d7e46da6d35ff1::t_809ba5cdf06b02 229-230
+frontend/src/components/project/views/ProjectKanban.vue
+  s_d7e46da6d35ff1::t_10313506282627 935
+  s_d7e46da6d35ff1::t_aab3e55eedf0dd 930-934,936-949
+frontend/src/components/project/ProjectWrapper.vue
+  s_d7e46da6d35ff1::t_aab3e55eedf0dd 265-268
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "531a030a3a6bb7a3673fdb74fc094037a03bd025",
+  "prompts": {},
+  "sessions": {
+    "s_d7e46da6d35ff1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24825-76ba-7502-b4d3-db80783faaf6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
