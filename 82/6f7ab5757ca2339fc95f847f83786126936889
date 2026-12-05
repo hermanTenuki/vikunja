@@ -1,0 +1,19 @@
+README.md
+  s_67e1fa5f182735::t_9036708af2784f 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "826f7ab5757ca2339fc95f847f83786126936889",
+  "prompts": {},
+  "sessions": {
+    "s_67e1fa5f182735": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24785-66e3-7a82-b86d-5d2f58fa4946",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
