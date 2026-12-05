@@ -1,0 +1,22 @@
+frontend/src/views/Home.vue
+  s_0848bb61d05a71::t_cd38287a2c50f5 27,68
+frontend/tests/e2e/task/overview.spec.ts
+  s_0848bb61d05a71::t_ce4f2c0c50e107 192-193,199,245-265
+  s_0848bb61d05a71::t_206deb36886885 266
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9844c821e1bff4275d11fe538e69346e2949f1ef",
+  "prompts": {},
+  "sessions": {
+    "s_0848bb61d05a71": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24723-0bcd-7223-9d5f-13165c49c2bb",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
