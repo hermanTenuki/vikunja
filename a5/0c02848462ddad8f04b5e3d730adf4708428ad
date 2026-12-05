@@ -1,0 +1,49 @@
+frontend/src/components/project/partials/FilterPopup.vue
+  s_38de2cce5f8828::t_17f7f6a9de5926 3,17,46,92-96
+  s_38de2cce5f8828::t_213a728f564618 97-98
+frontend/src/components/project/views/ProjectKanban.vue
+  s_38de2cce5f8828::t_1f1d27d0960b0e 8
+  s_38de2cce5f8828::t_9cf496c3f96e3f 7
+frontend/src/components/project/ProjectWrapper.test.ts
+  s_38de2cce5f8828::t_3c66a5356e93f2 3,36-41
+frontend/tests/e2e/project/filter-persistence.spec.ts
+  s_38de2cce5f8828::t_5ff12b8a55b047 138,153,155-158,160,163,165-168,175,181-187,189-210,212-222,224-263,270-277,284,291,294-295
+  s_38de2cce5f8828::t_b55655a572fea5 211
+  s_38de2cce5f8828::t_d54e7ffdcdcafe 120-137,188
+  s_38de2cce5f8828::t_685978f580fc9a 3,223,264-269
+frontend/src/components/project/views/ProjectTable.vue
+  s_38de2cce5f8828::t_c325f80b3c7cbf 11-80
+  s_38de2cce5f8828::t_610c80121dfa60 3,8
+frontend/src/components/project/ProjectWrapper.vue
+  s_38de2cce5f8828::t_e0216190cb7aa9 15,17-21,25,58,74-85,87-89,92,130,134-140,166,175,183,186-187,193-197,206,211-214,221,227,231-233,236-239,243,289,324,340-344
+  s_38de2cce5f8828::t_10955354459e1b 86,119-128,155-158,201,234-235,241-242,244-251
+  s_38de2cce5f8828::t_dc3d7ac3413b44 240
+  s_38de2cce5f8828::t_82c52cb5a2090d 345
+frontend/tests/e2e/sharing/linkShare.spec.ts
+  s_38de2cce5f8828::t_3055d3526883d9 154
+  s_38de2cce5f8828::t_f7c66d22cff85a 103-105,111-112,117-118,121,139,142-153,155-156
+frontend/src/components/input/filter/FilterAutocomplete.ts
+  s_38de2cce5f8828::t_a7434eeb53a472 360-362,528-531
+  s_38de2cce5f8828::t_cc892db4a7f410 532-533
+frontend/tests/e2e/project/project-view-scrolling.spec.ts
+  s_38de2cce5f8828::t_837072dc17d6c4 7,33,39,45,47,50-52,60,62
+frontend/src/components/project/views/ProjectList.vue
+  s_38de2cce5f8828::t_880d0a4e12896f 3,8,14,28
+  s_38de2cce5f8828::t_e1c9b130bf482c 11,340-341
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a50c02848462ddad8f04b5e3d730adf4708428ad",
+  "prompts": {},
+  "sessions": {
+    "s_38de2cce5f8828": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24855-0793-7172-b261-455e211512ef",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
