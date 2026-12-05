@@ -195,7 +195,7 @@
 								</div>
 
 								<TaskDraggable
-									v-bind="DRAG_OPTIONS"
+									v-bind="taskDragOptions"
 									:handle="taskDragHandle"
 									:delay="isTouchDevice ? 300 : 1000"
 									:model-value="bucket.tasks"
@@ -407,6 +407,11 @@ const DRAG_OPTIONS = {
 	forceAutoScrollFallback: true,
 	scrollSensitivity: 100,
 } as const
+
+// Keep the touch preview above both scroll containers.
+const taskDragOptions = isTouchDevice
+	? {...DRAG_OPTIONS, fallbackOnBody: true, fallbackClass: 'kanban-task-preview'}
+	: DRAG_OPTIONS
 
 const MIN_SCROLL_HEIGHT_PERCENT = 0.25
 
@@ -1009,7 +1014,6 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 
 		.task-item {
 			background-color: var(--grey-100);
-			padding: .25rem .5rem;
 			position: relative;
 
 			&:first-of-type {
@@ -1125,10 +1129,26 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 	}
 }
 
+.kanban .bucket .task-item,
+.kanban-task-preview {
+	padding: .25rem .5rem;
+}
+
 // FIXME: This does not seem to work
 .task-dragging {
 	transform: rotateZ(3deg);
 	transition: transform 0.18s ease;
+
+	&.kanban-task-preview {
+		list-style: none;
+		transform: none;
+		transition: none;
+
+		// Sortable owns the preview wrapper's transform.
+		.kanban-card {
+			transform: rotateZ(3deg);
+		}
+	}
 }
 
 .move-card-move {

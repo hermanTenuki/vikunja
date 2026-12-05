@@ -332,7 +332,7 @@ test.describe('Project View Kanban', () => {
 			await expect(page).toHaveURL(/\/projects\/1\/4$/)
 		})
 
-		test('Moves a held card and opens it on a tap', async ({authenticatedPage: page}) => {
+		test('A held card follows the finger and drops into another column', async ({authenticatedPage: page}) => {
 			await page.setViewportSize({
 				width: 820,
 				height: 680,
@@ -360,6 +360,21 @@ test.describe('Project View Kanban', () => {
 				x: targetBox.x + targetBox.width / 2,
 				y: targetBox.y + 10,
 			}
+			const midpoint = {
+				x: (start.x + end.x) / 2,
+				y: start.y + 60,
+			}
+			const preview = page.locator(`.task-dragging[data-task-id="${task.id}"]`)
+			const placeholder = board.locator(`.ghost[data-task-id="${task.id}"]`)
+			const expectPreviewAt = async ({x, y}: TouchPoint) => {
+				await expect.poll(async () => {
+					const box = (await preview.boundingBox())!
+					return Math.max(
+						Math.abs(box.x + sourceBox.width / 2 - x),
+						Math.abs(box.y + sourceBox.height / 2 - y),
+					)
+				}).toBeLessThanOrEqual(2)
+			}
 			const cdp = await page.context().newCDPSession(page)
 			await cdp.send('Input.dispatchTouchEvent', {
 				type: 'touchStart',
@@ -367,8 +382,15 @@ test.describe('Project View Kanban', () => {
 			})
 			// Sortable marks the card as chosen after the long-press delay.
 			await expect(card).toHaveClass(/sortable-chosen/)
-			await moveTouch(cdp, start, end)
+			await moveTouch(cdp, start, midpoint)
 			await expect(board).toHaveClass(/is-dragging/)
+			await expect(preview).toHaveCSS('transition-duration', '0s')
+			expect(await preview.evaluate(el => el.parentElement === document.body)).toBe(true)
+			await expect(preview.locator('.kanban-card')).toHaveCSS('opacity', '1')
+			await expect(placeholder.locator('.kanban-card')).toHaveCSS('opacity', '0')
+			await expectPreviewAt(midpoint)
+			await moveTouch(cdp, midpoint, end)
+			await expectPreviewAt(end)
 			const move = page.waitForResponse(response =>
 				response.request().method() === 'PUT'
 				&& new URL(response.url()).pathname.endsWith(`/views/4/buckets/${buckets[1].id}/tasks`),
@@ -381,6 +403,8 @@ test.describe('Project View Kanban', () => {
 			expect((await move).ok()).toBe(true)
 			await expect(target).toContainText(task.title)
 			await expect(board).not.toHaveClass(/is-dragging/)
+			await expect(preview).toHaveCount(0)
+			await expect(placeholder).toHaveCount(0)
 			await page.reload()
 			await expect(target).toContainText(task.title)
 		})
