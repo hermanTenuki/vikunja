@@ -26,17 +26,22 @@
 					{{ $t('sharing.retry') }}
 				</BaseButton>
 			</Message>
-			<BaseButton
+			<div
 				v-if="!projectLoadError && currentProject"
-				:to="getProjectRoute()"
-				variant="text"
-				class="project-title-button"
-				:class="{'m-0': !logoVisible}"
+				class="link-share-title"
 			>
-				<h1 class="title clickable-title">
-					{{ currentProject?.title === '' ? $t('misc.loading') : currentProject?.title }}
-				</h1>
-			</BaseButton>
+				<BaseButton
+					:to="getProjectRoute()"
+					variant="text"
+					class="project-title-button"
+					:class="{'m-0': !logoVisible}"
+				>
+					<h1 class="title clickable-title">
+						{{ currentProject.title === '' ? $t('misc.loading') : currentProject.title }}
+					</h1>
+				</BaseButton>
+				<div ref="projectViewActionsTarget" />
+			</div>
 			<h1
 				v-else-if="!projectLoadError"
 				:class="{'m-0': !logoVisible}"
@@ -62,6 +67,7 @@ import {useRoute} from 'vue-router'
 import {useBaseStore} from '@/stores/base'
 import {useAuthStore} from '@/stores/auth'
 import {useCurrentProject} from '@/composables/useCurrentProject'
+import {useProjectViewActionsTarget} from '@/composables/useProjectViewActionsTarget'
 import {ensureProject} from '@/client/queries/projects'
 
 import Logo from '@/components/home/Logo.vue'
@@ -76,6 +82,7 @@ const authStore = useAuthStore()
 const route = useRoute()
 
 const {currentProject} = useCurrentProject()
+const projectViewActionsTarget = useProjectViewActionsTarget()
 const background = computed(() => baseStore.background)
 const logoVisible = computed(() => baseStore.logoVisible)
 const projectLoadError = ref(false)
@@ -166,11 +173,18 @@ const isFullWidth = computed(() => {
 	text-shadow: 0 0 1rem var(--white);
 }
 
+.link-share-title {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+}
+
 .project-title-button {
 	background: none !important;
 	border: none !important;
 	padding: 0 !important;
 	text-decoration: none !important;
+	min-inline-size: 0;
 	
 	&:hover .clickable-title {
 		opacity: 0.8;
@@ -181,6 +195,7 @@ const isFullWidth = computed(() => {
 .clickable-title {
 	text-shadow: 0 0 1rem var(--white);
 	margin: 0;
+	overflow-wrap: anywhere;
 	
 	&:hover {
 		text-decoration: underline;

@@ -65,12 +65,14 @@ import QuickAddOverlay from '@/components/quick-actions/QuickAddOverlay.vue'
 import {AUTH_ROUTE_NAMES} from '@/constants/authRouteNames'
 import {AUTH_TYPES} from '@/constants/auth'
 import {useQuickAddMode} from '@/composables/useQuickAddMode'
+import {provideProjectViewActionsTarget} from '@/composables/useProjectViewActionsTarget'
 
 import {useConfirmDeletionMutation} from '@/client/queries/accountDeletion'
 import {getSensitiveParam} from '@/helpers/sensitiveQueryParams'
 
 const authStore = useAuthStore()
 const baseStore = useBaseStore()
+provideProjectViewActionsTarget()
 
 const {isQuickAddMode} = useQuickAddMode()
 

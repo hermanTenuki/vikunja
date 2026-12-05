@@ -100,6 +100,45 @@ test.describe('Link shares', () => {
 		await expect(page).toHaveURL(`/projects/${project.id}/1#share-auth-token=${share.hash}`)
 	})
 
+	test('Can use compact Kanban view actions on a read-only link share', async ({page, apiContext}) => {
+		const {share, project} = await prepareLinkShare()
+		const [list, , , kanban] = project.views
+		await page.setViewportSize({
+			width: 390,
+			height: 844,
+		})
+		const shareHash = `#share-auth-token=${share.hash}`
+		await page.goto(`/projects/${project.id}/${kanban.id}${shareHash}`)
+
+		const title = page.locator('.link-share-title').filter({hasText: project.title})
+		const actions = title.getByRole('button', {name: 'View actions'})
+		const toolbar = page.locator('.switch-view-container')
+		await expect(toolbar).toBeHidden()
+		await actions.click()
+		await title.getByRole('button', {name: 'Filters'}).click()
+		const filters = page.getByRole('dialog', {name: 'Filters'})
+		const filterInput = filters.locator('.filter-input .ProseMirror')
+		await filterInput.fill('done = true')
+		await page.setViewportSize({
+			width: 1280,
+			height: 844,
+		})
+		await expect(toolbar).toBeVisible()
+		await expect(filterInput).toHaveText('done = true')
+		await page.setViewportSize({
+			width: 390,
+			height: 844,
+		})
+		await expect(toolbar).toBeHidden()
+		await filters.getByRole('button', {name: 'Show results'}).click()
+		await expect(page).toHaveURL(new RegExp(`\\?filter=[^#]+${shareHash}$`))
+
+		await actions.click()
+		await title.getByRole('link', {name: list.title}).click()
+		await expect(page).toHaveURL(`/projects/${project.id}/${list.id}${shareHash}`)
+		await expect(actions).toHaveCount(0)
+	})
+
 	test('Should work when directly viewing a project with share hash present', async ({page, apiContext}) => {
 		const {share, project, tasks} = await prepareLinkShare()
 

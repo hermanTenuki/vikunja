@@ -3,7 +3,7 @@
 		variant="secondary"
 		icon="filter"
 		:class="{'has-filters': hasFilters}"
-		@click="() => modalOpen = true"
+		@click="open"
 	>
 		{{ $t('filters.title') }}
 	</XButton>
@@ -81,6 +81,12 @@ const hasFilters = computed(() => {
 })
 
 const modalOpen = ref(false)
+
+function open() {
+	modalOpen.value = true
+}
+
+defineExpose({open})
 
 // Auto-focus filter input when modal opens
 watch(modalOpen, (isOpen) => {

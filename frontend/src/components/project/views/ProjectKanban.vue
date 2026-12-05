@@ -4,17 +4,33 @@
 		:is-loading-project="isLoadingProject"
 		:project-id="projectId"
 		:view-id
+		compact-controls
+		:has-active-filters="Boolean(params.filter || params.q)"
 	>
 		<template #header>
-			<div class="filter-container">
+			<div
+				v-if="canFilter"
+				class="filter-container"
+			>
 				<FilterPopup
-					v-if="!isSavedFilterProject(project)"
+					ref="filterPopup"
 					v-model="params"
 					:view-id="viewId"
 					:project-id="projectId"
 					@update:modelValue="updateFilters"
 				/>
 			</div>
+		</template>
+		<template
+			v-if="canFilter"
+			#compactActions="{closeAndFocus}"
+		>
+			<DropdownItem
+				icon="filter"
+				@click="openCompactFilters(closeAndFocus)"
+			>
+				{{ $t('filters.title') }}
+			</DropdownItem>
 		</template>
 
 		<template #default>
@@ -436,6 +452,13 @@ const dragExpandedBuckets = ref(new Set<number>())
 // URL-synchronized filter parameters
 const filter = useRouteQuery('filter')
 const s = useRouteQuery('s')
+const canFilter = computed(() => !isSavedFilterProject({id: props.projectId}))
+const filterPopup = ref<InstanceType<typeof FilterPopup>>()
+
+function openCompactFilters(closeAndFocus: () => void) {
+	closeAndFocus()
+	filterPopup.value?.open()
+}
 
 const params = ref<TaskFilterParams>({
 	sort_by: [],
@@ -931,6 +954,10 @@ $bucket-right-margin: 1rem;
 $crazy-height-calculation: '100vh - 4.5rem - 1.5rem - 1rem - 1.5rem - 11px';
 $crazy-height-calculation-tasks: '#{$crazy-height-calculation} - 1rem - 2.5rem - 2rem - #{$button-height} - 1rem';
 $filter-container-height: '1rem - #{$switch-view-height}';
+
+.app-content .project-kanban.has-compact-view-actions .kanban {
+	block-size: calc(100dvh - #{$navbar-height + 1.5rem} - var(--bottom-banners-end-height, 0px));
+}
 
 .kanban {
 	overflow-x: auto;

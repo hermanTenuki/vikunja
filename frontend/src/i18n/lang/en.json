@@ -672,6 +672,7 @@
     },
     "views": {
       "header": "Edit views",
+      "viewActions": "View actions",
       "title": "Title",
       "actions": "Actions",
       "kind": "Kind",
@@ -692,6 +693,7 @@
   },
   "filters": {
     "title": "Filters",
+    "applied": "Filters applied",
     "clear": "Clear Filters",
     "showResults": "Show results",
     "noResults": "No results",

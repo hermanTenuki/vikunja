@@ -103,7 +103,11 @@ export async function setLanguage(lang: SupportedLocale): Promise<SupportedLocal
 			i18n.global.setLocaleMessage(lang, messages.default)
 			if (lang === 'ru-RU') {
 				// Keep fork-specific wording outside the Crowdin-managed locale files.
-				i18n.global.mergeLocaleMessage(lang, {task: {detail: {duePast: 'Истекло {at}'}}})
+				i18n.global.mergeLocaleMessage(lang, {
+					filters: {applied: 'Применены фильтры'},
+					project: {views: {viewActions: 'Действия с представлением'}},
+					task: {detail: {duePast: 'Истекло {at}'}},
+				})
 			}
 		} catch (e) {
 			console.error(`Failed to load language ${lang}:`, e)

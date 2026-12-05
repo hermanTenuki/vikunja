@@ -24,6 +24,10 @@
 			<span class="project-title">
 				{{ currentProject.title === '' ? $t('misc.loading') : getProjectTitle(currentProject) }}
 			</span>
+			<div
+				ref="projectViewActionsTarget"
+				class="project-title-actions"
+			/>
 
 			<BaseButton
 				v-if="!isEditorContentEmpty(currentProject.description)"
@@ -148,10 +152,12 @@ import { useBaseStore } from '@/stores/base'
 import { useConfigStore } from '@/stores/config'
 import { useAuthStore } from '@/stores/auth'
 import {useCurrentProject} from '@/composables/useCurrentProject'
+import {useProjectViewActionsTarget} from '@/composables/useProjectViewActionsTarget'
 import {useLegalLinks} from '@/composables/useLegalLinks'
 
 const baseStore = useBaseStore()
 const {currentProject} = useCurrentProject()
+const projectViewActionsTarget = useProjectViewActionsTarget()
 const background = computed(() => baseStore.background)
 const canWriteCurrentProject = computed(() =>
 	currentProject.value?.max_permission !== null &&
@@ -204,6 +210,12 @@ $user-dropdown-width-mobile: 5rem;
 	&.menu-active {
 		@media screen and (max-width: $tablet) {
 			z-index: 0;
+		}
+	}
+
+	@media screen and (max-width: $tablet) {
+		&:has(.project-title-actions > *) {
+			--navbar-gap-width: .5rem;
 		}
 	}
 
@@ -269,6 +281,12 @@ $user-dropdown-width-mobile: 5rem;
 	.project-title-button {
 		flex-grow: 1;
 	}
+}
+
+.project-title-actions {
+	display: flex;
+	align-self: stretch;
+	flex-shrink: 0;
 }
 
 .project-title-button {
