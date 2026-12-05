@@ -1,0 +1,26 @@
+frontend/tests/e2e/project/project-view-kanban.spec.ts
+  s_97edbfda0aa3fb::t_00243cbf640c73 55-60,254-261,280-295,313-316,318-329,336-339,355-362,364-367,376-379
+  s_97edbfda0aa3fb::t_28a3f286c0703d 263,302,304,306-310,312,317
+  s_97edbfda0aa3fb::t_e12265f4c7c724 297,305,332,372-375,381
+  s_97edbfda0aa3fb::t_12b0b904c33409 2,61-71,253,262,264-270,272-279,296,298-301,303,330-331,333-335,340-349,351-354,363,368-371,380,382-386
+  s_97edbfda0aa3fb::t_07dbfea91cc94d 271,311,350
+  s_97edbfda0aa3fb::t_b51d87b225e810 387-388
+frontend/src/components/project/views/ProjectKanban.vue
+  s_97edbfda0aa3fb::t_0c2865b8423078 394-395,402-403
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "38f9041872b1bb73a6db8f84e74b054353238b46",
+  "prompts": {},
+  "sessions": {
+    "s_97edbfda0aa3fb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24763-0cce-7032-8a6a-a6534c880e13",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
