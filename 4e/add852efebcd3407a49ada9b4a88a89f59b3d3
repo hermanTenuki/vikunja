@@ -1,0 +1,36 @@
+.github/workflows/fork-image.yml
+  s_a1ee2038670811::t_0ac8ea92fca59d 25-26,35,56,60,71
+  s_a1ee2038670811::t_88f612616d3209 2,19-22,27-34
+frontend/src/i18n/lang/en.json
+  s_a1ee2038670811::t_88f612616d3209 1733-1735
+.github/workflows/nixpkgs-update.yml
+  s_a1ee2038670811::t_88f612616d3209 11-14
+deploy/docker-compose.yml
+  s_a1ee2038670811::t_88f612616d3209 7
+.github/workflows/ci.yml
+  s_a1ee2038670811::t_88f612616d3209 12,32-34
+frontend/src/views/About.vue
+  s_a1ee2038670811::t_88f612616d3209 14-30
+README.md
+  s_a1ee2038670811::t_f489cedd7fbe4f 105
+  s_a1ee2038670811::t_ca953eeb993466 61,64-67
+  s_a1ee2038670811::t_88f612616d3209 28,30,32-38,81,102
+  s_a1ee2038670811::t_16123789c0176e 68-74
+  s_a1ee2038670811::t_baae0792ad682a 106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4eadd852efebcd3407a49ada9b4a88a89f59b3d3",
+  "prompts": {},
+  "sessions": {
+    "s_a1ee2038670811": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a247f7-b856-7851-8963-bcb49ec5d976",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
