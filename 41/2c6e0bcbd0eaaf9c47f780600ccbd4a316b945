@@ -1,0 +1,47 @@
+frontend/src/views/tasks/TaskDetailView.vue
+  s_b675f0f016d4c0::t_1e07830de92efc 1500-1501,1509-1516,1550-1553
+  s_b675f0f016d4c0::t_5379bdc459121c 1520-1525,1530-1534,1536-1542,1544
+  s_b675f0f016d4c0::t_57a88ecec73c4e 1526-1529
+  s_b675f0f016d4c0::t_1bd0bc3a96e7be 36,155
+  s_b675f0f016d4c0::t_7ef170c1683842 1362
+  s_b675f0f016d4c0::t_80aa8aa5edbe33 1361,1363-1378,1389-1393,1398-1413,1427-1434,1444-1470,1477-1482,1484-1487,1492-1493,1496-1497,1502,1506,1518,1546-1549,1561,1616-1660,1662-1666,1668,1670-1678,1680-1691,1693-1699,1702-1704,1706-1709,1711-1747
+  s_b675f0f016d4c0::t_189ffc576c6748 1472-1476,1489-1491,1504-1505
+  s_b675f0f016d4c0::t_b32b02ce92acf2 35,90,92,150,461,463-466,630
+  s_b675f0f016d4c0::t_05be8f65e8fc3b 1519
+frontend/tests/e2e/task/mobile-bottom-sheet.spec.ts
+  s_b675f0f016d4c0::t_8c46fc3e8de261 10,77-96,98-127
+  s_b675f0f016d4c0::t_a9458d8ee72de9 7-9,128
+  s_b675f0f016d4c0::t_7c18160bf38517 97
+  s_b675f0f016d4c0::t_b8345ac77357ed 129-130
+README.md
+  s_b675f0f016d4c0::t_2cc893e38aecd1 9-10
+frontend/tests/e2e/task/bucket-select.spec.ts
+  s_b675f0f016d4c0::t_ae3130149527a8 12-13,22,366-370
+frontend/tests/e2e/task/task.spec.ts
+  s_b675f0f016d4c0::t_3658c03229d23d 1684
+  s_b675f0f016d4c0::t_d9fca8fe0d516f 199-247,253,257-266,418-419,421-423,425-436,443-453,1683,1685
+  s_b675f0f016d4c0::t_22452fbf1b8e95 1226,1246-1249,1251-1254
+  s_b675f0f016d4c0::t_bc24b90eb43187 248-252,254-256
+  s_b675f0f016d4c0::t_0ae30fb7fc64db 1250
+  s_b675f0f016d4c0::t_e2b2ca348175cd 437-442
+  s_b675f0f016d4c0::t_ee5c8761958d4f 1686
+frontend/src/components/input/Datepicker.vue
+  s_b675f0f016d4c0::t_1bd0bc3a96e7be 29,65,100
+  s_b675f0f016d4c0::t_a75ac469b69918 112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "412c6e0bcbd0eaaf9c47f780600ccbd4a316b945",
+  "prompts": {},
+  "sessions": {
+    "s_b675f0f016d4c0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24ab8-1d26-7b23-84a9-789ab7e7ae38",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
