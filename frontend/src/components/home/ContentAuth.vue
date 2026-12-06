@@ -171,7 +171,7 @@ onBeforeUnmount(() => {
 }
 
 .app-container {
-	min-block-size: calc(100vh - 65px);
+	min-block-size: calc(100dvh - 65px);
 
 	@media screen and (width < $tablet) {
 		padding-block-start: $navbar-height;
@@ -191,7 +191,7 @@ onBeforeUnmount(() => {
 	@media screen and (width < $tablet) {
 		margin-inline-start: 0;
 		margin-inline-end: 0;
-		min-block-size: calc(100vh - 4rem);
+		min-block-size: calc(100dvh - 4rem);
 	}
 
 	@media screen and (min-width: $tablet) {
@@ -206,7 +206,7 @@ onBeforeUnmount(() => {
 
 	// Used to make sure the spinner is always in the middle while loading
 	> .loader-container {
-		min-block-size: calc(100vh - #{$navbar-height + 1.5rem + 1rem});
+		min-block-size: calc(100dvh - #{$navbar-height + 1.5rem + 1rem});
 	}
 
 	> :deep(.project-kanban) {

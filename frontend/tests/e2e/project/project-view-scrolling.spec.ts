@@ -1,3 +1,4 @@
+import type {Page} from '@playwright/test'
 import {test, expect} from '../../support/fixtures'
 import {BucketFactory} from '../../factories/bucket'
 import {ProjectFactory} from '../../factories/project'
@@ -141,3 +142,123 @@ for (const taskCount of [1, 24]) {
 		}
 	})
 }
+
+async function simulateBrowserControls(page: Page) {
+	// Headless Chromium keeps vh and dvh equal. Model a taller legacy viewport for minimum heights.
+	await page.evaluate(() => {
+		function expandLegacyMinimumHeights(rules: CSSRuleList) {
+			for (const rule of rules) {
+				if (rule instanceof CSSGroupingRule) {
+					expandLegacyMinimumHeights(rule.cssRules)
+				}
+				if (!(rule instanceof CSSStyleRule)) {
+					continue
+				}
+				for (const property of ['min-height', 'min-block-size']) {
+					const value = rule.style.getPropertyValue(property)
+					if (/\b100vh\b/.test(value)) {
+						rule.style.setProperty(property, value.replace(/\b100vh\b/g, 'calc(100dvh + 96px)'))
+					}
+				}
+			}
+		}
+
+		for (const sheet of document.styleSheets) {
+			if (!sheet.href || new URL(sheet.href).origin === location.origin) {
+				expandLegacyMinimumHeights(sheet.cssRules)
+			}
+		}
+	})
+}
+
+const tabletLandscape = {
+	width: 1180,
+	height: 820,
+}
+const tabletPortrait = {
+	width: tabletLandscape.height,
+	height: tabletLandscape.width,
+}
+
+test.describe('Landscape touch tablet', () => {
+	test.use({
+		isMobile: true,
+		hasTouch: true,
+		deviceScaleFactor: 2,
+		viewport: tabletLandscape,
+	})
+
+	const views = [...CARD_VIEWS, {
+		name: 'Kanban',
+		kind: 3,
+		card: '.kanban',
+		rows: '.bucket .tasks .task',
+	}]
+
+	for (const taskCount of [1, 24]) {
+		test(`Project scrolling with ${taskCount} task(s)`, async ({authenticatedPage: page}) => {
+			const [project] = await createProjects()
+			const kanbanViewId = project.views[3].id
+			await BucketFactory.create(6, {project_view_id: kanbanViewId})
+			await TaskFactory.create(taskCount, {
+				start_date: '2026-12-06T12:00:00Z',
+				end_date: '2026-12-10T12:00:00Z',
+			})
+			await TaskBucketFactory.create(taskCount, {
+				bucket_id: 1,
+				project_view_id: kanbanViewId,
+			})
+
+			for (const view of views) {
+				const dateRange = view.name === 'Gantt' ? '?dateFrom=2026-12-01&dateTo=2027-03-31' : ''
+				await page.setViewportSize(taskCount === 1 ? tabletLandscape : tabletPortrait)
+				await page.goto(`/projects/${project.id}/${project.views[view.kind].id}${dateRange}`)
+
+				const card = page.locator(view.card)
+				const rows = card.locator(view.rows)
+				await expect(rows).toHaveCount(taskCount)
+				if (taskCount > 1) {
+					await page.setViewportSize(tabletLandscape)
+				}
+				expect(await page.evaluate(() =>
+					matchMedia('(orientation: landscape) and (hover: none) and (pointer: coarse)').matches,
+				)).toBe(true)
+				await expect(page.getByRole('button', {name: 'View actions'})).toBeVisible()
+				await simulateBrowserControls(page)
+
+				await expect.poll(() => card.evaluate(el => {
+					const root = document.documentElement
+					const bottom = el.getBoundingClientRect().bottom + window.scrollY
+					return root.scrollHeight - Math.max(root.clientHeight, bottom)
+				}), {message: `${view.name} scroll beyond its content`}).toBeLessThanOrEqual(1)
+
+				if (view.name === 'Kanban') {
+					await expect.poll(() => page.evaluate(() =>
+						document.documentElement.scrollHeight - document.documentElement.clientHeight,
+					)).toBe(0)
+
+					if (taskCount > 1) {
+						const column = card.locator('.bucket .tasks').first()
+						await expect(rows.last()).not.toBeInViewport()
+						await column.evaluate(el => el.scrollTo(0, el.scrollHeight))
+						await expect.poll(() => column.evaluate(el => el.scrollTop)).toBeGreaterThan(0)
+					}
+				} else if (taskCount > 1) {
+					await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+				}
+				await expect(rows.last()).toBeInViewport()
+
+				if (view.name === 'Kanban' || view.name === 'Gantt') {
+					await page.evaluate(() => window.scrollTo(0, 0))
+					const scroller = view.name === 'Gantt' ? card.getByRole('application') : card
+					const lastItem = view.name === 'Gantt'
+						? scroller.locator('.gantt-timeline-days').getByRole('columnheader').last()
+						: scroller.locator('[data-bucket-id]').last()
+					await expect(lastItem).not.toBeInViewport()
+					await scroller.evaluate(el => el.scrollTo(el.scrollWidth, 0))
+					await expect(lastItem).toBeInViewport()
+				}
+			}
+		})
+	}
+})

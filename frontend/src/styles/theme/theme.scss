@@ -37,7 +37,7 @@ a, button, input[type='checkbox'], input[type='radio'], select, [tabindex], [con
 
 body {
   background: var(--site-background);
-  min-height: 100vh;
+  min-height: 100dvh;
  
   @media print {
     background: #fff;
