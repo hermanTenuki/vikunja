@@ -1,0 +1,27 @@
+frontend/src/components/home/HomeDashboard.vue
+  s_f05b3f2bcead5d::t_cd59501ecdbf4c 3,6,68-69,77,79-80,99-100
+  s_f05b3f2bcead5d::t_4efbb9f9fd40b1 101-102
+frontend/tests/e2e/task/overview.spec.ts
+  s_f05b3f2bcead5d::t_beb5800eb83d6e 321-325,327-355
+  s_f05b3f2bcead5d::t_fa491380540b49 326,356-357
+frontend/src/composables/useBottomBanners.ts
+  s_f05b3f2bcead5d::t_9ff7e9944a1d2c 8-13,21-22
+frontend/src/components/home/BottomBanners.vue
+  s_f05b3f2bcead5d::t_9ff7e9944a1d2c 19,26-31,33-38,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d6ef282d383364e9ed3dff9eca63f81eb89db353",
+  "prompts": {},
+  "sessions": {
+    "s_f05b3f2bcead5d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24a5c-8b66-7580-b4e9-23a406fd56c1",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
