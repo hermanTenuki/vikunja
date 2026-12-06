@@ -165,7 +165,7 @@ test.describe('Home Page Task Overview', () => {
 		expect(narrowLong.footerGap).toBeCloseTo(narrowLong.bottomInset, 0)
 	})
 
-	test('Keeps home card badges at a consistent compact size', async ({
+	test('Matches home card footer badge heights to Kanban', async ({
 		authenticatedPage: page,
 		apiContext,
 		userToken,
@@ -220,7 +220,8 @@ test.describe('Home Page Task Overview', () => {
 		await TaskCommentFactory.create(1, {task_id: 1})
 		await updateUserSettings(apiContext, userToken, {frontend_settings: {home_attention_bucket_ids: [inProgress.id]}})
 
-		await page.goto(`/projects/${project.id}/${view.id}`)
+		const kanbanUrl = `/projects/${project.id}/${view.id}`
+		await page.goto(kanbanUrl)
 		const doneBadge = page.locator('.kanban-card .kanban-card__done')
 		await expect(doneBadge).toBeVisible()
 		const compact = await doneBadge.evaluate(el => {
@@ -265,36 +266,47 @@ test.describe('Home Page Task Overview', () => {
 			'.checklist-summary',
 			'.comment-count',
 		].join(', '))
-		for (const width of [1440, 375]) {
+		for (const width of [1440, 768, 375]) {
 			await page.setViewportSize({
 				width,
 				height: 900,
 			})
-			await page.reload()
+			await page.goto(kanbanUrl)
+			const referenceBadges = page.locator('.kanban-card[data-task-id="1"] .footer')
+				.locator('.priority-label, .time-in-bucket')
+			await expect(referenceBadges).toHaveCount(2)
+			const [priorityHeight, footerHeight] = await referenceBadges.evaluateAll(badges =>
+				badges.map(badge => badge.getBoundingClientRect().height),
+			)
+			expect(footerHeight).toBeCloseTo(priorityHeight, 0)
+
+			await page.goto('/')
 			await expect(homeBadges).toHaveCount(23)
 			await page.evaluate(() => document.fonts.ready)
 			const metrics = await homeBadges.evaluateAll(badges => badges.map(badge => {
 				const bounds = badge.getBoundingClientRect()
-				const row = badge.parentElement!.getBoundingClientRect()
+				const row = badge.parentElement!
+				const rowBounds = row.getBoundingClientRect()
 				const icon = badge.querySelector('svg')?.getBoundingClientRect()
 				const style = getComputedStyle(badge)
 				return {
 					label: badge.textContent?.trim(),
+					inFooter: row.classList.contains('home-attention-card__footer'),
 					height: bounds.height,
 					paddingBlock: style.paddingBlock,
 					paddingInline: style.paddingInline,
 					iconOffset: icon ? (icon.top + icon.bottom - bounds.top - bounds.bottom) / 2 : null,
-					fitsRow: bounds.left >= row.left - .5 && bounds.right <= row.right + .5,
+					fitsRow: bounds.left >= rowBounds.left - .5 && bounds.right <= rowBounds.right + .5,
 					fitsViewport: bounds.left >= 0 && bounds.right <= window.innerWidth,
 				}
 			}))
 			await test.info().attach(`Badge sizes at ${width}px`, {
-				body: JSON.stringify({compact, metrics}),
+				body: JSON.stringify({compact, footerHeight, metrics}),
 				contentType: 'application/json',
 			})
 			for (const badge of metrics) {
 				const context = `${badge.label} at ${width}px`
-				expect(badge.height, context).toBeCloseTo(compact.height, 0)
+				expect(badge.height, context).toBeCloseTo(badge.inFooter ? footerHeight : compact.height, 0)
 				expect(badge.paddingBlock, context).toBe(compact.paddingBlock)
 				expect(badge.paddingInline, context).toBe(compact.paddingInline)
 				if (badge.iconOffset !== null) {

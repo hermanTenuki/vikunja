@@ -133,6 +133,10 @@ const dueLevel = computed(() => taskDueLevel(props.card.task, now.value))
 
 .home-attention-card__footer {
 	margin-block-start: auto;
+
+	.home-attention-card__badge {
+		min-block-size: 1.5rem; // Match the priority and icon badges in the Kanban footer.
+	}
 }
 
 .home-attention-card .home-attention-card__badge {
@@ -141,7 +145,6 @@ const dueLevel = computed(() => taskDueLevel(props.card.task, now.value))
 	display: inline-flex;
 	align-items: center;
 	gap: .25rem;
-	min-block-size: 0;
 	font-size: inherit;
 }
 
