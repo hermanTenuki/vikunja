@@ -1,0 +1,27 @@
+frontend/src/styles/theme/background.scss
+  s_1d23725fb3f2b7::t_a0e702580a93cb 1-8
+frontend/tests/e2e/project/project-view-scrolling.spec.ts
+  s_1d23725fb3f2b7::t_a07e0287aec10f 254-259
+  s_1d23725fb3f2b7::t_01cbb5bf3ffa16 1,145-241,243,245-253,260-264
+  s_1d23725fb3f2b7::t_cff2f8044a1c86 242,244
+frontend/src/styles/theme/theme.scss
+  s_1d23725fb3f2b7::t_a0e702580a93cb 40
+frontend/src/components/home/ContentAuth.vue
+  s_1d23725fb3f2b7::t_a0e702580a93cb 174,194,209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5d70ad4dbb2696421050596bf48a84f79875a8e7",
+  "prompts": {},
+  "sessions": {
+    "s_1d23725fb3f2b7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24a1e-3f06-79a0-9021-00927c0e7d0f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
