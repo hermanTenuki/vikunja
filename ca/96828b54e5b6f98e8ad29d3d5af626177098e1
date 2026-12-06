@@ -1,0 +1,26 @@
+frontend/tests/e2e/misc/keyboard-shortcuts.spec.ts
+  s_ef19f3a73bad08::t_567c2282e0ee5f 40-43
+frontend/tests/e2e/misc/profile-menu.spec.ts
+  s_ef19f3a73bad08::t_e5ff4644163cad 26
+  s_ef19f3a73bad08::t_1fd72e718571ef 37-58
+  s_ef19f3a73bad08::t_567c2282e0ee5f 1-25,27-36,59-73
+frontend/src/components/home/AppHeader.vue
+  s_ef19f3a73bad08::t_8007de9eb631de 99-101,103-108,110-116,118-128,130-136
+  s_ef19f3a73bad08::t_21314356764259 102,109,117,129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ca96828b54e5b6f98e8ad29d3d5af626177098e1",
+  "prompts": {},
+  "sessions": {
+    "s_ef19f3a73bad08": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24ab0-a1e2-7873-a3c7-e98da3e75814",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
