@@ -1,7 +1,11 @@
 <template>
-	<div class="content-auth">
+	<AppHeader v-show="!kanbanExpanded" />
+	<div
+		class="content-auth"
+		:class="{'is-kanban-expanded': kanbanExpanded}"
+	>
 		<BaseButton
-			v-show="menuActive"
+			v-show="showMenu"
 			:aria-label="$t('navigation.closeSidebar')"
 			class="menu-hide-button d-print-none"
 			@click="baseStore.setMenuActive(false)"
@@ -21,19 +25,31 @@
 					'filter': backgroundBrightness ? `brightness(${backgroundBrightness}%)` : undefined
 				}"
 			/>
-			<Navigation class="d-print-none" />
+			<BaseButton
+				v-if="canExpandKanban"
+				class="kanban-expand-button d-print-none"
+				:aria-label="kanbanExpandLabel"
+				:title="kanbanExpandLabel"
+				@click="kanbanExpanded = !kanbanExpanded"
+			>
+				<Icon :icon="kanbanExpanded ? 'compress' : 'expand'" />
+			</BaseButton>
+			<Navigation
+				v-show="!kanbanExpanded"
+				class="d-print-none"
+			/>
 			<main
 				id="main-content"
 				tabindex="-1"
 				class="app-content"
 				:class="[
-					{ 'is-menu-enabled': menuActive },
+					{ 'is-menu-enabled': showMenu, 'can-expand-kanban': canExpandKanban },
 					$route.name,
 				]"
 				:style="{'--sidebar-width': sidebarWidthStyle}"
 			>
 				<BaseButton
-					v-show="menuActive"
+					v-show="showMenu"
 					:aria-label="$t('navigation.closeSidebar')"
 					class="mobile-overlay d-print-none"
 					@click="baseStore.setMenuActive(false)"
@@ -68,9 +84,12 @@
 </template>
 
 <script lang="ts" setup>
-import {watch, computed, onBeforeUnmount} from 'vue'
+import {watch, computed, ref, onBeforeUnmount} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
+import {useMediaQuery, useScreenOrientation} from '@vueuse/core'
+import {useI18n} from 'vue-i18n'
 
+import AppHeader from '@/components/home/AppHeader.vue'
 import Navigation from '@/components/home/Navigation.vue'
 import QuickActions from '@/components/quick-actions/QuickActions.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -82,8 +101,10 @@ import {useRenewTokenOnFocus} from '@/composables/useRenewTokenOnFocus'
 import {useSidebarResize} from '@/composables/useSidebarResize'
 import {useWebSocket} from '@/composables/useWebSocket'
 import {useServerCacheEvents} from '@/composables/useServerCacheEvents'
+import {useCurrentProject} from '@/composables/useCurrentProject'
 import {useAuthStore} from '@/stores/auth'
 
+const {t} = useI18n({useScope: 'global'})
 const authStore = useAuthStore()
 const backgroundBrightness = computed(() =>
 	authStore.settings?.frontend_settings?.background_brightness,
@@ -96,7 +117,35 @@ const {routeWithModal, currentModal, closeModal} = useRouteWithModal()
 const baseStore = useBaseStore()
 const background = computed(() => baseStore.background)
 const blurHash = computed(() => baseStore.blurHash)
-const menuActive = computed(() => baseStore.menuActive)
+
+const landscapeViewport = useMediaQuery('(orientation: landscape)')
+const {orientation} = useScreenOrientation()
+const {userAgent, maxTouchPoints} = navigator
+// iPadOS can identify as a Mac in desktop mode. Android phones include Mobile in their UA.
+const isTablet = /iPad/i.test(userAgent) || (/Macintosh/i.test(userAgent) && maxTouchPoints > 1) || (
+	/Android/i.test(userAgent) && !/Mobi/i.test(userAgent) && maxTouchPoints > 0 &&
+	Math.min(screen.width, screen.height) >= 600
+)
+
+const {currentProject} = useCurrentProject()
+const projectViewPath = computed(() => routeWithModal.value.name === 'project.view' ? routeWithModal.value.path : '')
+const canExpandKanban = computed(() => {
+	if (!isTablet || !landscapeViewport.value || orientation.value?.startsWith('portrait') || !projectViewPath.value) {
+		return false
+	}
+
+	const {projectId, viewId} = routeWithModal.value.params
+	const project = currentProject.value
+	return !!project && project.id === Number(projectId) &&
+		project.views.some(view => view.id === Number(viewId) && view.view_kind === 'kanban')
+})
+
+const kanbanExpanded = ref(false)
+const showMenu = computed(() => baseStore.menuActive && !kanbanExpanded.value)
+const kanbanExpandLabel = computed(() => t(kanbanExpanded.value
+	? 'project.kanban.restoreLayout'
+	: 'project.kanban.expandBoard'))
+watch([projectViewPath, canExpandKanban], () => { kanbanExpanded.value = false })
 
 const route = useRoute()
 const router = useRouter()
@@ -214,6 +263,15 @@ onBeforeUnmount(() => {
 		min-block-size: 0;
 	}
 
+	&.can-expand-kanban > :deep(.project-kanban) {
+		padding-block-end: var(--bottom-banners-end-height, 0);
+
+		// Keep the toggle clear of cards and the board's horizontal scrollbar.
+		> .kanban-view {
+			margin-inline-end: calc(var(--kanban-expand-target) + 0.75rem);
+		}
+	}
+
 	// FIXME: This should be somehow defined inside Card.vue
 	.card {
 		background: var(--white);
@@ -243,5 +301,47 @@ onBeforeUnmount(() => {
 .content-auth {
 	position: relative;
 	z-index: 1;
+
+	--kanban-expand-target: 44px;
+}
+
+.is-kanban-expanded {
+	.app-container,
+	.app-content {
+		min-block-size: 100dvh;
+		padding: 0;
+	}
+
+	.app-content {
+		transition: none;
+
+		> :deep(.project-kanban) {
+			block-size: 100dvh;
+
+			> .view-toolbar {
+				display: none;
+			}
+
+			.kanban {
+				margin-inline: 0;
+				padding-inline: 0.5rem;
+			}
+		}
+	}
+}
+
+.kanban-expand-button {
+	position: fixed;
+	inset-block-end: calc(var(--bottom-banners-end-height, 0px) + 0.5rem);
+	inset-inline-end: 0.5rem;
+	z-index: 11;
+	display: grid;
+	place-items: center;
+	inline-size: var(--kanban-expand-target);
+	block-size: var(--kanban-expand-target);
+	border: 1px solid var(--grey-300);
+	border-radius: $radius;
+	background: var(--site-background);
+	color: var(--text);
 }
 </style>

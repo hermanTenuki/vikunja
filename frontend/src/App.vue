@@ -16,10 +16,7 @@
 			>
 				{{ $t('misc.skipToContent') }}
 			</a>
-			<template v-if="showAuthLayout">
-				<AppHeader />
-				<ContentAuth />
-			</template>
+			<ContentAuth v-if="showAuthLayout" />
 			<ContentLinkShare v-else-if="authStore.authLinkShare" />
 			<NoAuthWrapper
 				v-else
@@ -47,7 +44,6 @@ import Notification from '@/components/misc/Notification.vue'
 import BottomBanners from '@/components/home/BottomBanners.vue'
 import KeyboardShortcuts from '@/components/misc/keyboard-shortcuts/index.vue'
 
-import AppHeader from '@/components/home/AppHeader.vue'
 import ContentAuth from '@/components/home/ContentAuth.vue'
 import ContentLinkShare from '@/components/home/ContentLinkShare.vue'
 import NoAuthWrapper from '@/components/misc/NoAuthWrapper.vue'

@@ -30,6 +30,7 @@ import {
 	faCocktail,
 	faCoffee,
 	faCog,
+	faCompress,
 	faCopy,
 	faDownload,
 	faEllipsisH,
@@ -37,6 +38,7 @@ import {
 	faEquals,
 	faExclamation,
 	faExclamationCircle,
+	faExpand,
 	faEye,
 	faEyeSlash,
 	faFile,
@@ -157,11 +159,13 @@ library.add(faCocktail)
 library.add(faCoffee)
 library.add(faCog)
 library.add(faComments)
+library.add(faCompress)
 library.add(faCopy)
 library.add(faDownload)
 library.add(faEllipsisH)
 library.add(faEllipsisV)
 library.add(faExclamationCircle)
+library.add(faExpand)
 library.add(faEye)
 library.add(faEyeSlash)
 library.add(faFillDrip)
