@@ -1,0 +1,21 @@
+frontend/src/components/home/HomeAttentionCard.vue
+  s_757fc53852b476::t_d5e19ff52226d5 136-139
+frontend/tests/e2e/task/overview.spec.ts
+  s_757fc53852b476::t_94e900cfece5a4 168,223-224,269,274-283,288-289,294,299,304,309
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "92a66f3e3372769aa820f513152c843f42cb1181",
+  "prompts": {},
+  "sessions": {
+    "s_757fc53852b476": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24a53-3126-75c2-bbf5-d6b75a05edaa",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
