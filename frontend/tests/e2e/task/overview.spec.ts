@@ -318,6 +318,43 @@ test.describe('Home Page Task Overview', () => {
 		}
 	})
 
+	test.describe('Bottom spacing', () => {
+		test.use({
+			hasTouch: true,
+			isMobile: true,
+		})
+
+		test('Leaves space below the last home section at the end of the document', async ({authenticatedPage: page}) => {
+			await seedTasks(12, new Date(Date.now() - 30 * DAY))
+			await page.goto('/')
+			const section = page.getByTestId('homeTaskSection')
+			await expect(section).toHaveAttribute('data-kind', 'upcoming')
+			await expect(section.locator('.task')).toHaveCount(10)
+			await page.evaluate(() => document.fonts.ready)
+
+			const banner = page.locator('.add-to-home-screen')
+			for (const [width, height, hasBanner] of [
+				[390, 440, true],
+				[740, 360, true],
+				[810, 690, false],
+				[1080, 440, false],
+				[1440, 440, false],
+				[390, 440, true],
+			] as const) {
+				await page.setViewportSize({width, height})
+				await expect(banner).toBeVisible({visible: hasBanner})
+				await expect.poll(() => section.evaluate(section => {
+					const scroller = document.scrollingElement!
+					scroller.scrollTop = scroller.scrollHeight
+					const bannerBounds = document.querySelector('.add-to-home-screen')?.getBoundingClientRect()
+					const visibleBottom = bannerBounds?.height ? bannerBounds.top : window.innerHeight
+					const gap = visibleBottom - section.getBoundingClientRect().bottom
+					return scroller.scrollTop > 0 ? Math.abs(gap - 24) : Math.max(0, 24 - gap)
+				}), {message: `Gap below the section at ${width}×${height}`}).toBeLessThanOrEqual(1)
+			}
+		})
+	})
+
 	test('Should leave a task in a bucket hidden from the home page out of the upcoming deadlines and the board tile', async ({authenticatedPage: page, apiContext, userToken}) => {
 		const {project, view, backlog, cancelled} = await seedKanban(apiContext, userToken)
 		await seedTaskInBucket(cancelled, view, {id: 1, project_id: project.id, title: 'Cancelled soon', due_date: inDays(2)})

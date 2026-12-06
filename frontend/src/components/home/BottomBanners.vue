@@ -16,22 +16,32 @@ import {useMutationObserver, useResizeObserver, useWindowSize} from '@vueuse/cor
 import AddToHomeScreen from '@/components/home/AddToHomeScreen.vue'
 import UpdateNotification from '@/components/home/UpdateNotification.vue'
 import DemoMode from '@/components/home/DemoMode.vue'
-import {bottomBannerRects, useBottomBannersOffset} from '@/composables/useBottomBanners'
+import {bottomBanners, useBottomBannersOffset} from '@/composables/useBottomBanners'
 import {useIsRtl} from '@/composables/useIsRtl'
 
 const stack = useTemplateRef<HTMLElement>('stack')
 const {width: viewportWidth, height: viewportHeight} = useWindowSize()
 
 function measure() {
-	bottomBannerRects.value = [...(stack.value?.children ?? [])]
+	const element = stack.value
+	if (!element) return
+
+	// Read both edges together because mobile viewport height can change between resize events.
+	const {bottom} = element.getBoundingClientRect()
+	bottomBanners.value = [...element.children]
 		.map(el => el.getBoundingClientRect())
-		.filter(r => r.width > 0 && r.height > 0)
+		.filter(({width, height}) => width > 0 && height > 0)
+		.map(({left, right, top}) => ({
+			left,
+			right,
+			offset: bottom - top,
+		}))
 }
 
 useResizeObserver(stack, measure)
 useMutationObserver(stack, measure, {childList: true, subtree: true})
 watch([viewportWidth, viewportHeight], measure)
-onScopeDispose(() => bottomBannerRects.value = [])
+onScopeDispose(() => bottomBanners.value = [])
 
 // Measure banners that can overlap the task scroll button or the kanban footer.
 const EDGE_ZONE = 64

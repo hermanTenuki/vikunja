@@ -1,7 +1,9 @@
 <template>
 	<div
+		ref="dashboard"
 		v-cy="'homeDashboard'"
 		class="home-dashboard"
+		:style="{'--home-banners-offset': `${bannersOffset}px`}"
 	>
 		<div
 			class="home-dashboard__layout"
@@ -63,7 +65,8 @@
 </template>
 
 <script lang="ts" setup>
-import {computed} from 'vue'
+import {computed, useTemplateRef} from 'vue'
+import {useElementBounding} from '@vueuse/core'
 
 import HomeAttentionCard from '@/components/home/HomeAttentionCard.vue'
 import HomeBoardTile from '@/components/home/HomeBoardTile.vue'
@@ -71,7 +74,10 @@ import HomeTaskSection from '@/components/home/HomeTaskSection.vue'
 
 import {useHomeBoards} from '@/composables/useHomeBoards'
 import {useHomeTasks} from '@/composables/useHomeTasks'
+import {useBottomBannersOffset} from '@/composables/useBottomBanners'
 
+const {left, right} = useElementBounding(useTemplateRef('dashboard'), {windowScroll: false})
+const bannersOffset = useBottomBannersOffset(() => ({left: left.value, right: right.value}))
 const {attention, tiles} = useHomeBoards()
 const {kind, tasks, refetch} = useHomeTasks()
 const hasMain = computed(() => attention.value.cards.length > 0 || kind.value !== null)
@@ -88,6 +94,10 @@ const hasMain = computed(() => attention.value.cards.length > 0 || kind.value !=
 	display: flex;
 	flex-direction: column;
 	gap: 1.5rem;
+}
+
+.home-dashboard__layout:not(:empty) {
+	padding-block-end: calc(1.5rem + var(--home-banners-offset));
 }
 
 .home-dashboard__title {
