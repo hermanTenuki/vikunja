@@ -1,0 +1,19 @@
+frontend/src/i18n/index.ts
+  s_eeeb3624dba187::t_ad7a26d76d029f 107-111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "deaf9f0fcf1095e1f7855d112196b78e21aaa628",
+  "prompts": {},
+  "sessions": {
+    "s_eeeb3624dba187": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24815-c24b-7f11-bce7-eaa03ed7f1a4",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
