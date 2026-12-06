@@ -1,0 +1,23 @@
+frontend/tests/e2e/project/project-kanban-expanded.spec.ts
+  s_b10b2459b4dfcb::t_03bdf3b810bd6e 1,47-60,95-96,99-107,138,157
+  s_b10b2459b4dfcb::t_4d256b24790e88 111
+frontend/src/components/home/ContentAuth.vue
+  s_b10b2459b4dfcb::t_8fcc1cdd47cc75 2-5,51-59,302,304-312,342-345,348-355
+  s_b10b2459b4dfcb::t_4d256b24790e88 356-360
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "99bb6619d532cea8bb9132ef4e542144beed80b6",
+  "prompts": {},
+  "sessions": {
+    "s_b10b2459b4dfcb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24a94-65b6-7252-9f9d-82c0c7687411",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
