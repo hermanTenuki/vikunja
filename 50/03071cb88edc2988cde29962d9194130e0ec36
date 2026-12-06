@@ -1,0 +1,19 @@
+deploy/.env.example
+  s_8b439aeed04010::t_940c0c73e9152d 19-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5003071cb88edc2988cde29962d9194130e0ec36",
+  "prompts": {},
+  "sessions": {
+    "s_8b439aeed04010": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24aac-1aa0-7c00-aaf2-7170ca762f6f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
