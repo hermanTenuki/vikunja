@@ -1,0 +1,32 @@
+frontend/src/App.vue
+  s_2aac9320463d4a::t_16fb87bc9849e1 19
+frontend/src/i18n/lang/en.json
+  s_2aac9320463d4a::t_16fb87bc9849e1 644-645
+frontend/src/components/home/ContentAuth.vue
+  s_2aac9320463d4a::t_5d784b32b2ca29 267,304
+  s_2aac9320463d4a::t_16fb87bc9849e1 2-6,8,28-40,46,52,87,89-90,92,104,107,120-148,266,268-273,305-345
+  s_2aac9320463d4a::t_598319285bf9c6 274
+frontend/tests/e2e/project/project-kanban-expanded.spec.ts
+  s_2aac9320463d4a::t_18a20979f7477d 1,22,62-63,88-105,108-110,186-187
+  s_2aac9320463d4a::t_c093254b3fceb4 112-117,153-162,192
+  s_2aac9320463d4a::t_cb9fa60308f28f 80
+  s_2aac9320463d4a::t_6f40c6d15732a6 2-21,23-61,64-79,81-87,106-107,111,118-152,163-185,188-191,193-201
+frontend/src/components/misc/Icon.ts
+  s_2aac9320463d4a::t_16fb87bc9849e1 33,41,162,168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b5e89a04f74769dc4b2f8e497e05f6c149b0df32",
+  "prompts": {},
+  "sessions": {
+    "s_2aac9320463d4a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24a6a-aa6d-7e62-a71f-04ea3bbd291e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
