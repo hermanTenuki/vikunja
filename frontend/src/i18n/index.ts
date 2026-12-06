@@ -104,6 +104,11 @@ export async function setLanguage(lang: SupportedLocale): Promise<SupportedLocal
 			if (lang === 'ru-RU') {
 				// Keep fork-specific wording outside the Crowdin-managed locale files.
 				i18n.global.mergeLocaleMessage(lang, {
+					about: {
+						description: 'Vikunja — менеджер задач и проектов, который можно развернуть на своём сервере.',
+						fork: 'На этом сервере работает модифицированный форк Vikunja. {sourceLink}',
+						forkLink: 'Посмотреть форк на GitHub',
+					},
 					filters: {applied: 'Применены фильтры'},
 					project: {views: {viewActions: 'Действия с представлением'}},
 					task: {detail: {duePast: 'Истекло {at}'}},
