@@ -1,4 +1,4 @@
-import type {CDPSession, Page} from '@playwright/test'
+import type {CDPSession, Locator, Page} from '@playwright/test'
 import {expect, test} from '../../support/fixtures'
 import {BucketFactory} from '../../factories/bucket'
 import {TaskFactory} from '../../factories/task'
@@ -44,6 +44,20 @@ async function setTabletOrientation(page: Page, cdp: CDPSession, orientation: 'l
 	})
 }
 
+async function expectFloatingToggle(board: Locator, toggle: Locator) {
+	await expect.poll(() => board.evaluate(el => window.innerWidth - el.getBoundingClientRect().right))
+		.toBeCloseTo(0, 0)
+	const button = await toggle.boundingBox()
+	if (!button) {
+		throw new Error('The kanban toggle has no bounds')
+	}
+	expect(button.width).toBeGreaterThanOrEqual(44)
+	expect(button.height).toBeGreaterThanOrEqual(44)
+	const boardReceivesInputBesideToggle = await board.evaluate((el, {x, y, height}) =>
+		el.contains(document.elementFromPoint(x - 2, y + height / 2)), button)
+	expect(boardReceivesInputBesideToggle).toBe(true)
+}
+
 test.describe('iPad with a desktop user agent', () => {
 	test.use({
 		...landscapeTouch,
@@ -78,11 +92,23 @@ test.describe('iPad with a desktop user agent', () => {
 		const board = page.locator('.kanban')
 		const column = board.locator('.bucket .tasks').first()
 		const cards = column.locator('.task-item')
+		const bucketsOnBoard = board.locator('[data-bucket-id]')
+		const lastBucket = bucketsOnBoard.last()
 		await expect(cards).toHaveCount(tasks.length)
 		await expect(sidebar).toBeInViewport()
+		await expectFloatingToggle(board, expand)
+		await expect(lastBucket).not.toBeInViewport()
+		await board.locator('.bucket-header').first().hover()
+		await page.mouse.wheel(5000, 0)
+		await expect(lastBucket).toBeInViewport({ratio: 0.99})
+		await lastBucket.locator('.bucket-header').hover()
+		await page.mouse.wheel(-5000, 0)
+		await expect(bucketsOnBoard.first()).toBeInViewport({ratio: 0.99})
+
 		await expand.focus()
 		await expand.press('Enter')
 		await expect(restore).toBeFocused()
+		await expect(restore).toHaveCSS('outline-style', 'solid')
 		await expect(header).toBeHidden()
 		await expect(sidebar).toBeHidden()
 
@@ -109,12 +135,7 @@ test.describe('iPad with a desktop user agent', () => {
 			const availableBottom = window.innerHeight - (Number.parseFloat(bannerHeight) || 0)
 			return Math.max(Math.abs(top), Math.abs(availableBottom - bottom))
 		})).toBeLessThanOrEqual(1)
-		const boardBounds = await board.boundingBox()
-		const restoreBounds = await restore.boundingBox()
-		if (!boardBounds || !restoreBounds) {
-			throw new Error('The expanded board or its restore button has no bounds')
-		}
-		expect(boardBounds.x + boardBounds.width).toBeLessThanOrEqual(restoreBounds.x)
+		await expectFloatingToggle(board, restore)
 
 		await expect(cards.last()).not.toBeInViewport()
 		await column.hover()
@@ -130,11 +151,10 @@ test.describe('iPad with a desktop user agent', () => {
 		await expect(restore).toBeInViewport()
 		await expect(lastCard).toBeInViewport()
 
-		const lastBucket = board.locator('[data-bucket-id]').last()
 		await expect(lastBucket).not.toBeInViewport()
 		await board.locator('.bucket-header').first().hover()
 		await page.mouse.wheel(5000, 0)
-		await expect(lastBucket).toBeInViewport()
+		await expect(lastBucket).toBeInViewport({ratio: 0.99})
 		await restore.focus()
 		await restore.press('Enter')
 		await expect(expand).toBeFocused()

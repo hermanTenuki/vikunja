@@ -1,5 +1,8 @@
 <template>
-	<AppHeader v-show="!kanbanExpanded" />
+	<AppHeader
+		v-show="!kanbanExpanded"
+		:class="{'kanban-app-header': canExpandKanban}"
+	/>
 	<div
 		class="content-auth"
 		:class="{'is-kanban-expanded': kanbanExpanded}"
@@ -25,15 +28,6 @@
 					'filter': backgroundBrightness ? `brightness(${backgroundBrightness}%)` : undefined
 				}"
 			/>
-			<BaseButton
-				v-if="canExpandKanban"
-				class="kanban-expand-button d-print-none"
-				:aria-label="kanbanExpandLabel"
-				:title="kanbanExpandLabel"
-				@click="kanbanExpanded = !kanbanExpanded"
-			>
-				<Icon :icon="kanbanExpanded ? 'compress' : 'expand'" />
-			</BaseButton>
 			<Navigation
 				v-show="!kanbanExpanded"
 				class="d-print-none"
@@ -54,6 +48,15 @@
 					class="mobile-overlay d-print-none"
 					@click="baseStore.setMenuActive(false)"
 				/>
+				<BaseButton
+					v-if="canExpandKanban"
+					class="kanban-expand-button d-print-none"
+					:aria-label="kanbanExpandLabel"
+					:title="kanbanExpandLabel"
+					@click="kanbanExpanded = !kanbanExpanded"
+				>
+					<Icon :icon="kanbanExpanded ? 'compress' : 'expand'" />
+				</BaseButton>
 
 				<QuickActions />
 
@@ -265,11 +268,6 @@ onBeforeUnmount(() => {
 
 	&.can-expand-kanban > :deep(.project-kanban) {
 		padding-block-end: var(--bottom-banners-end-height, 0);
-
-		// Keep the toggle clear of cards and the board's horizontal scrollbar.
-		> .kanban-view {
-			margin-inline-end: calc(var(--kanban-expand-target) + 0.75rem);
-		}
 	}
 
 	// FIXME: This should be somehow defined inside Card.vue
@@ -301,8 +299,17 @@ onBeforeUnmount(() => {
 .content-auth {
 	position: relative;
 	z-index: 1;
+}
 
-	--kanban-expand-target: 44px;
+.kanban-app-header {
+	@media (prefers-reduced-motion: no-preference) {
+		opacity: 1;
+		transition: opacity 150ms ease-out;
+
+		@starting-style {
+			opacity: 0;
+		}
+	}
 }
 
 .is-kanban-expanded {
@@ -332,16 +339,24 @@ onBeforeUnmount(() => {
 
 .kanban-expand-button {
 	position: fixed;
-	inset-block-end: calc(var(--bottom-banners-end-height, 0px) + 0.5rem);
-	inset-inline-end: 0.5rem;
-	z-index: 11;
+	inset-block-end: calc(var(--bottom-banners-end-height, 0px) + 0.75rem);
+	inset-inline-end: 0.75rem;
+	// Above card handles, within the board's stacking context so menus can cover it.
+	z-index: 2;
 	display: grid;
 	place-items: center;
-	inline-size: var(--kanban-expand-target);
-	block-size: var(--kanban-expand-target);
-	border: 1px solid var(--grey-300);
-	border-radius: $radius;
-	background: var(--site-background);
-	color: var(--text);
+	inline-size: 44px;
+	block-size: 44px;
+	border: 1px solid var(--grey-200);
+	border-radius: 0.75rem;
+	background: var(--scheme-main);
+	color: var(--text-strong);
+	box-shadow: var(--shadow-sm);
+	font-size: 1.125rem;
+
+	&:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 2px;
+	}
 }
 </style>
