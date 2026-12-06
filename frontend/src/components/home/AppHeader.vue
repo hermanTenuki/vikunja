@@ -96,34 +96,44 @@
 					</BaseButton>
 				</template>
 
-				<DropdownItem :to="{ name: 'user.settings' }">
-					{{ $t('user.settings.title') }}
-				</DropdownItem>
-				<DropdownItem
-					v-if="adminPanelEnabled && authStore.info?.is_admin"
-					:to="{ name: 'admin.overview' }"
-				>
-					{{ $t('admin.title') }}
-				</DropdownItem>
-				<DropdownItem
-					v-for="(link, index) in legalLinks"
-					:key="index"
-					:href="link.url"
-				>
-					{{ link.text }}
-				</DropdownItem>
-				<DropdownItem
-					v-shortcut="SHORTCUTS.showKeyboardShortcuts"
-					@click="baseStore.setKeyboardShortcutsActive(true)"
-				>
-					{{ $t('keyboardShortcuts.title') }}
-				</DropdownItem>
-				<DropdownItem :to="{ name: 'about' }">
-					{{ $t('about.title') }}
-				</DropdownItem>
-				<DropdownItem @click="authStore.logout()">
-					{{ $t('user.auth.logout') }}
-				</DropdownItem>
+				<template #default="{ close }">
+					<DropdownItem
+						:to="{ name: 'user.settings' }"
+						@click.capture="close"
+					>
+						{{ $t('user.settings.title') }}
+					</DropdownItem>
+					<DropdownItem
+						v-if="adminPanelEnabled && authStore.info?.is_admin"
+						:to="{ name: 'admin.overview' }"
+						@click.capture="close"
+					>
+						{{ $t('admin.title') }}
+					</DropdownItem>
+					<DropdownItem
+						v-for="(link, index) in legalLinks"
+						:key="index"
+						:href="link.url"
+						@click.capture="close"
+					>
+						{{ link.text }}
+					</DropdownItem>
+					<DropdownItem
+						v-shortcut="SHORTCUTS.showKeyboardShortcuts"
+						@click="close(); baseStore.setKeyboardShortcutsActive(true)"
+					>
+						{{ $t('keyboardShortcuts.title') }}
+					</DropdownItem>
+					<DropdownItem
+						:to="{ name: 'about' }"
+						@click.capture="close"
+					>
+						{{ $t('about.title') }}
+					</DropdownItem>
+					<DropdownItem @click="close(); authStore.logout()">
+						{{ $t('user.auth.logout') }}
+					</DropdownItem>
+				</template>
 			</Dropdown>
 		</div>
 	</header>

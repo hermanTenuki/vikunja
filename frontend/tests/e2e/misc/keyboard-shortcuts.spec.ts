@@ -37,6 +37,10 @@ test.describe('Keyboard layouts', () => {
 			await profileMenu.click()
 			await page.locator('.navbar').getByRole('button', {name: 'Keyboard Shortcuts', exact: true}).click()
 			await expect(help).toBeVisible()
+			await expect(profileMenu).toHaveAttribute('aria-expanded', 'false')
+			await page.keyboard.press('Escape')
+			await expect(help).not.toBeVisible()
+			await expect(profileMenu).toHaveAttribute('aria-expanded', 'false')
 			await expect(page.locator('.keyboard-shortcuts-button')).toHaveCount(0)
 		})
 	}
