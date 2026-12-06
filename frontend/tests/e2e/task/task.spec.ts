@@ -196,6 +196,74 @@ test.describe('Task', () => {
 	})
 
 	test.describe('Task Detail View', () => {
+		for (const entry of ['page', 'kanban modal']) {
+			test(`lays out the task actions by card width in the ${entry}`, async ({authenticatedPage: page}) => {
+				await page.setViewportSize({width: 1440, height: 900})
+				const [task] = await TaskFactory.create(1, {
+					project_id: projects[0].id,
+					description: '<p>Task description</p>',
+					created: '2026-09-01T12:00:00Z',
+					updated: '2026-09-02T12:00:00Z',
+				})
+
+				let card = page.locator('.task-view')
+				if (entry === 'kanban modal') {
+					const [bucket] = buckets
+					await TaskBucketFactory.create(1, {
+						task_id: task.id,
+						bucket_id: bucket.id,
+						project_view_id: bucket.project_view_id,
+					})
+					await page.goto(`/projects/${projects[0].id}/${bucket.project_view_id}`)
+					await page.locator('.kanban-view .tasks .task').filter({hasText: task.title}).click()
+					card = page.locator('dialog[open].task-detail-view-modal .task-view')
+				} else {
+					await page.goto(`/tasks/${task.id}`)
+				}
+
+				const content = card.locator('.detail-content')
+				const actions = card.locator('.action-buttons')
+				await expect(content).toBeVisible()
+				await expect(actions).toBeVisible()
+
+				// Resize the card's wrapper while retaining the desktop viewport in both entry points.
+				for (const width of [650, 651]) {
+					await card.evaluate((element, width) => {
+						element.parentElement!.style.inlineSize = `${width}px`
+					}, width)
+
+					expect((await card.boundingBox())!.width).toBe(width)
+					const main = (await content.boundingBox())!
+					const side = (await actions.boundingBox())!
+					if (width === 650) {
+						expect(side.x).toBeCloseTo(main.x, 0)
+						expect(side.y).toBeGreaterThanOrEqual(main.y + main.height)
+					} else {
+						expect(side.x).toBeGreaterThanOrEqual(main.x + main.width)
+						expect(side.y).toBeLessThan(main.y + main.height)
+					}
+				}
+
+				const panel = actions.locator('.task-action-panel')
+				const buttons = await Promise.all(['Mark task done!', 'Subscribe', 'Add to Favorites'].map(async name => {
+					const button = panel.getByRole('button', {name, exact: true})
+					await expect(button).toBeVisible()
+					return (await button.boundingBox())!
+				}))
+				for (const [above, below] of [[buttons[0], buttons[1]], [buttons[1], buttons[2]]]) {
+					expect(below.y).toBeGreaterThanOrEqual(above.y + above.height)
+					expect(below.x).toBeCloseTo(above.x, 0)
+					expect(below.width).toBeCloseTo(above.width, 0)
+				}
+
+				const metadata = actions.locator('.task-action-panel + .created')
+				await expect(metadata.locator('time')).toHaveCount(2)
+				await expect(metadata).toHaveCSS('text-align', /^(end|right)$/)
+				const panelBox = (await panel.boundingBox())!
+				expect((await metadata.boundingBox())!.y).toBeGreaterThanOrEqual(panelBox.y + panelBox.height)
+			})
+		}
+
 		test('provides back navigation to the project in the list view', async ({authenticatedPage: page}) => {
 			const tasks = await TaskFactory.create(1)
 			const loadTasksPromise = page.waitForResponse(response =>
@@ -347,28 +415,42 @@ test.describe('Task', () => {
 			await expect(page.locator('.task-view span.title.task-id')).toContainText(`${projects[0].identifier}-${tasks[0].index}`)
 		})
 
-		test('Can edit the description', async ({authenticatedPage: page}) => {
-			const tasks = await TaskFactory.create(1, {
-				id: 1,
-				description: 'Lorem ipsum dolor sit amet.',
+		test.describe('Touch description editing', () => {
+			test.use({hasTouch: true, viewport: {width: 390, height: 844}})
+
+			test('Can edit the description with controls below the text', async ({authenticatedPage: page}) => {
+				const [task] = await TaskFactory.create(1, {description: 'Lorem ipsum dolor sit amet.'})
+				await page.goto(`/tasks/${task.id}`)
+
+				const description = page.locator('.task-view .details.content.description')
+				const editor = description.locator('.tiptap__editor .ProseMirror')
+				const editButton = description.getByRole('button', {name: 'Edit', exact: true})
+				await expect(editor).toHaveText(task.description)
+				await expect(editor).toHaveCSS('font-size', '15px')
+				await expect(editButton).toBeVisible()
+				const previewBox = (await editor.boundingBox())!
+				expect((await editButton.boundingBox())!.y).toBeGreaterThanOrEqual(previewBox.y + previewBox.height)
+				await editButton.click()
+
+				await expect(editor).toHaveAttribute('contenteditable', 'true')
+				expect(await editor.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16)
+				await expect(editor).toBeFocused()
+				await page.keyboard.press('ControlOrMeta+a')
+				await page.keyboard.press('Backspace')
+				await expect(editor).toHaveText('')
+				await page.keyboard.insertText('New Description')
+				await expect(editor).toHaveText('New Description')
+
+				const saveButton = description.getByRole('button', {name: 'Save', exact: true})
+				await expect(saveButton).toBeVisible()
+				const editorBox = (await editor.boundingBox())!
+				expect((await saveButton.boundingBox())!.y).toBeGreaterThanOrEqual(editorBox.y + editorBox.height)
+				await saveButton.click()
+
+				await expect(description.locator('h2 span.is-small.has-text-success')).toContainText('Saved!')
+				await page.reload()
+				await expect(editor).toHaveText('New Description')
 			})
-			await page.goto(`/tasks/${tasks[0].id}`)
-			await page.waitForLoadState('networkidle')
-
-			// Wait for the edit button to be visible
-			const editButton = page.locator('.task-view .details.content.description .tiptap button.done-edit')
-			await expect(editButton).toBeVisible({timeout: 10000})
-			await editButton.click()
-
-			const editor = page.locator('.task-view .details.content.description .tiptap__editor .tiptap.ProseMirror')
-			await expect(editor).toBeVisible()
-			await editor.fill('New Description')
-
-			const saveButton = page.locator('[data-cy="saveEditor"]').filter({hasText: 'Save'})
-			await expect(saveButton).toBeVisible()
-			await saveButton.click()
-
-			await expect(page.locator('.task-view .details.content.description h2 span.is-small.has-text-success')).toContainText('Saved!')
 		})
 
 		test('autosaves the description when leaving the task view', async ({authenticatedPage: page}) => {
@@ -1141,6 +1223,7 @@ test.describe('Task', () => {
 		})
 
 		test('Can change a due date to a specific date for a task', async ({authenticatedPage: page}) => {
+			await page.setViewportSize({width: 1440, height: 900})
 			const dueDate = new Date(2025, 2, 20)
 			dueDate.setHours(12)
 			dueDate.setMinutes(0)
@@ -1160,12 +1243,15 @@ test.describe('Task', () => {
 			await page.goto(`/tasks/${tasks[0].id}`)
 			await page.waitForLoadState('networkidle')
 
-			const setDueDateButton = page.locator('.task-view .action-buttons .button').filter({hasText: 'Set Due Date'})
-			await expect(setDueDateButton).toBeVisible({timeout: 10000})
-			await setDueDateButton.click()
-
-			const datepickerShow = page.locator('.task-view .columns.details .column').filter({hasText: 'Due Date'}).locator('.date-input .datepicker .show')
-			await expect(datepickerShow).toBeVisible()
+			const card = page.locator('.task-view')
+			await card.evaluate(element => {
+				element.parentElement!.style.inlineSize = '430px'
+			})
+			const dueDateInput = card.locator('.columns.details .column').filter({hasText: 'Due Date'}).locator('.date-input')
+			await expect(dueDateInput.locator('button[aria-label="Remove due date"]')).toBeHidden()
+			await dueDateInput.locator('.datepicker .show').click()
+			const popup = dueDateInput.getByRole('dialog', {name: 'Due Date'})
+			await expect(popup.getByRole('button', {name: 'Remove due date', exact: true})).toBeVisible()
 
 			const dateButton = page.locator(`.datepicker-popup .calendar-month__day[aria-label="${today.toLocaleString('en-US', {month: 'long'})} ${today.getDate()}, ${today.getFullYear()}"]`)
 			await expect(dateButton).toBeVisible()
@@ -1593,6 +1679,10 @@ test.describe('Task', () => {
 
 			// currentUser is already authenticated in the page via the fixture.
 			await page.goto(`/tasks/${sharedTask.id}`)
+
+			const card = page.locator('.task-view')
+			await expect(card.locator('.created')).toBeVisible()
+			await expect(card.locator('.action-buttons')).toHaveCount(0)
 
 			// The attachment must be visible to the reader.
 			await expect(page.locator('.attachments .attachments .files .attachment')).toBeVisible()

@@ -26,7 +26,7 @@
 					class="datepicker-popup__clear"
 					@click.stop="clear"
 				>
-					{{ $t('input.datepicker.clear') }}
+					{{ clearLabel ?? $t('input.datepicker.clear') }}
 				</BaseButton>
 			</template>
 			<template #content="{isOpen}">
@@ -62,7 +62,7 @@
 							:shadow="false"
 							@click.stop="clear"
 						>
-							{{ $t('input.datepicker.clear') }}
+							{{ clearLabel ?? $t('input.datepicker.clear') }}
 						</XButton>
 						<XButton
 							v-cy="'closeDatepicker'"
@@ -97,6 +97,7 @@ import {useIsMobile} from '@/composables/useIsMobile'
 const props = withDefaults(defineProps<{
 	modelValue: Date | null | string,
 	chooseDateLabel?: string,
+	clearLabel?: string,
 	title?: string,
 	disabled?: boolean,
 	showShortcuts?: boolean,
@@ -108,6 +109,7 @@ const props = withDefaults(defineProps<{
 		const {t} = useI18n({useScope: 'global'})
 		return t('input.datepicker.chooseDate')
 	},
+	clearLabel: undefined,
 	title: '',
 	disabled: false,
 	showShortcuts: true,

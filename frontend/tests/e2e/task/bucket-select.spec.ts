@@ -9,8 +9,8 @@ import {TaskRelationFactory} from '../../factories/task_relation'
 import {TaskAssigneeFactory} from '../../factories/task_assignee'
 import {UserFactory} from '../../factories/user'
 
-async function createKanbanTaskInBucket() {
-	const projects = await ProjectFactory.create(1)
+async function createKanbanTaskInBucket(projectOverrides = {}, bucketOverrides = {}) {
+	const projects = await ProjectFactory.create(1, projectOverrides)
 	const views = await ProjectViewFactory.create(1, {
 		id: 1,
 		project_id: projects[0].id,
@@ -19,6 +19,7 @@ async function createKanbanTaskInBucket() {
 	})
 	const buckets = await BucketFactory.create(2, {
 		project_view_id: views[0].id,
+		...bucketOverrides,
 	})
 	const tasks = await TaskFactory.create(1, {
 		project_id: projects[0].id,
@@ -362,9 +363,11 @@ test.describe('Task Bucket Select', () => {
 	})
 
 	test('Renders the bucket dropdown above the remove assignee buttons', async ({authenticatedPage: page}) => {
-		const {project, view, task} = await createKanbanTaskInBucket()
-		// The dropdown is right-aligned to the bucket name in the breadcrumb, so it
-		// only reaches over the assignee avatars once the row is long enough.
+		// A short, fixed breadcrumb anchors the dropdown over the assignee row.
+		const {project, view, task} = await createKanbanTaskInBucket(
+			{title: 'Board'},
+			{title: (i: number) => i === 1 ? 'Open' : 'Closed'},
+		)
 		// Start at 100 to keep the fixture's logged-in user (ID 1).
 		const users = await UserFactory.create(12, {
 			id: (i: number) => 100 + i,

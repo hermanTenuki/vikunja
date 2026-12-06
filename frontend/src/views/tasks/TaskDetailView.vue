@@ -32,7 +32,8 @@
 		<!-- Removing everything until the task is loaded to prevent empty initialization of other components -->
 		<div
 			v-else-if="visible"
-			class="task-view"
+			class="task-view task-card"
+			:class="{'task-card--editable': canWrite}"
 		>
 			<BaseButton
 				v-if="!isModal"
@@ -86,12 +87,9 @@
 			<ChecklistSummary :task="task" />
 
 			<!-- Content and buttons -->
-			<div class="columns mbs-2">
+			<div class="task-layout">
 				<!-- Content -->
-				<div
-					:class="{'is-two-thirds': canWrite}"
-					class="column detail-content"
-				>
+				<div class="detail-content">
 					<div class="columns details">
 						<div
 							v-if="activeFields.assignees"
@@ -149,11 +147,12 @@
 									<Icon icon="calendar" />
 									{{ $t('task.attributes.dueDate') }}
 								</div>
-								<div class="date-input">
+								<div class="date-input date-input--due">
 									<Datepicker
 										ref="dueDatePicker"
 										v-model="dueDateInput"
 										:choose-date-label="$t('task.detail.chooseDueDate')"
+										:clear-label="$t('task.detail.removeDueDate')"
 										:title="$t('task.attributes.dueDate')"
 										:disabled="taskBusy || !canWrite"
 										@closeOnChange="saveTask()"
@@ -459,9 +458,12 @@
 				<!-- Task Actions -->
 				<div
 					v-if="canWrite || isModal"
-					class="column is-one-third action-buttons d-print-none"
+					class="action-buttons d-print-none"
 				>
-					<template v-if="canWrite">
+					<div
+						v-if="canWrite"
+						class="task-action-panel"
+					>
 						<XButton
 							v-shortcut="SHORTCUTS.taskDetail.done"
 							:class="{'is-pending': !task.done}"
@@ -625,7 +627,7 @@
 						>
 							{{ $t('task.detail.actions.delete') }}
 						</XButton>
-					</template>
+					</div>
 
 					<!-- Created / Updated [by] -->
 					<CreatedUpdated :task="task" />
@@ -1356,6 +1358,24 @@ function setRelatedTasksActive() {
 	}
 }
 
+.task-view.task-card {
+	--task-card-wash: color-mix(in srgb, var(--text) 5%, transparent);
+	--task-card-inset: clamp(.75rem, 2.5cqi, 1.5rem);
+	container: task-card / inline-size;
+	padding-inline: 0;
+	padding-block-end: 1rem;
+
+	> * {
+		margin-inline: var(--task-card-inset);
+	}
+
+	@media print {
+		> * {
+			margin-inline: 0;
+		}
+	}
+}
+
 .task-view * {
 	transition: opacity 50ms ease;
 }
@@ -1366,11 +1386,30 @@ function setRelatedTasksActive() {
 
 
 .subtitle {
-	color: var(--grey-500);
-	margin-block-end: 1rem;
+	color: var(--text-muted);
+	margin-block-end: .75rem;
+	padding-block-end: .75rem;
+	border-block-end: 1px solid var(--border);
+	overflow-wrap: anywhere;
 
 	a {
 		color: var(--grey-800);
+	}
+
+	:deep(.bucket-name) {
+		display: inline-block;
+		max-inline-size: 100%;
+		padding: .125rem .375rem;
+		border: 1px solid transparent;
+		border-radius: $radius;
+		background-color: var(--task-card-wash);
+		font-size: .8125rem;
+		font-weight: 600;
+	}
+
+	:deep(button.bucket-name:is(:hover, [aria-expanded='true'])) {
+		background-color: var(--scheme-main);
+		border-color: var(--border);
 	}
 }
 
@@ -1385,6 +1424,14 @@ h2 .button {
 .date-input {
 	display: flex;
 	align-items: center;
+
+	:deep(.datepicker) {
+		min-inline-size: 0;
+	}
+
+	.remove {
+		flex: none;
+	}
 }
 
 .remove {
@@ -1394,49 +1441,116 @@ h2 .button {
 	line-height: 1;
 }
 
-:deep(.datepicker) {
-	inline-size: 100%;
+.date-input--due :deep(.datepicker .show) {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
 
-	.show {
-		color: var(--text);
-		padding: .25rem .5rem;
-		transition: background-color $transition;
-		border-radius: $radius;
-		display: block;
-		margin: .1rem 0;
-		inline-size: 100%;
-		text-align: start;
+.columns.details {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .75rem 1rem;
+	margin: 0;
+	margin-block-end: 1rem;
 
-		&:hover {
-			background: var(--white);
-		}
+	&:empty {
+		margin-block-end: 0;
 	}
 
-	&.disabled .show:hover {
-		background: transparent;
+	> .column {
+		flex: 0 1 auto;
+		min-inline-size: 0;
+		max-inline-size: 100%;
+		padding: 0;
+	}
+
+	> .assignees {
+		flex-basis: min(100%, 13rem);
+	}
+
+	:deep(.datepicker .show),
+	:deep(.priority-select__trigger),
+	:deep(.priority-select:not(.dropdown)),
+	:deep(.reminders .simple-button:not(.option-button)),
+	:deep(.color-picker-container) {
+		inline-size: fit-content;
+		max-inline-size: 100%;
+		min-block-size: 1.8125rem;
+		margin: 0;
+		padding: .125rem .375rem;
+		border: 1px solid transparent;
+		border-radius: $radius;
+		background-color: var(--task-card-wash);
+		font-size: .8125rem;
+		font-weight: 600;
+	}
+
+	:deep(.datepicker .show:enabled:hover),
+	:deep(.priority-select__trigger:is(:hover, [aria-expanded='true'])),
+	:deep(.reminders .simple-button:not(.option-button):hover) {
+		background-color: var(--scheme-main);
+		border-color: var(--border);
+	}
+
+	:deep(.datepicker .show:disabled) {
+		color: var(--text-muted);
+	}
+
+	:deep(.priority-select.dropdown) {
+		max-inline-size: 100%;
+	}
+
+	:deep(.select:not(.has-defaults) select),
+	:deep(.repeat-after-input .input) {
+		background-color: var(--task-card-wash);
+	}
+
+	@container task-card (max-width: 440px) {
+		.date-input--due .remove {
+			display: none;
+		}
+
+		.date-input--due :deep(.datepicker .show) {
+			font-size: .75rem;
+		}
 	}
 }
 
-.details {
-	padding-block-end: 0.75rem;
-	flex-flow: row wrap;
-	margin-block-end: 0;
+@media (pointer: coarse) {
+	.task-card--editable {
+		.subtitle :deep(button.bucket-name),
+		.columns.details :deep(.datepicker .show:enabled),
+		.columns.details :deep(.priority-select__trigger),
+		.columns.details :deep(.reminders .simple-button:not(.option-button)),
+		.columns.details > .column > :deep(.select:has(> select:enabled)),
+		.columns.details > .column > :deep(.select > select:enabled),
+		.columns.details :deep(.repeat-after-input .select:has(> select:enabled)),
+		.columns.details :deep(.repeat-after-input :is(.input, .button, select):enabled),
+		.columns.details :deep(.color-picker-container :is(.picker, .picker__input, .button)),
+		.assignees :deep(.multiselect .input-wrapper input:enabled),
+		.labels-list :deep(.multiselect .input-wrapper input:enabled) {
+			min-block-size: 44px;
+		}
 
-	.detail-title {
-		display: block;
-		color: var(--grey-400);
+		.columns.details :deep(.color-picker-container :is(.picker, .picker__input)) {
+			min-inline-size: 44px;
+		}
+
+		.columns.details :deep(.color-picker-container .picker__pattern) {
+			place-self: center;
+		}
 	}
+}
 
-	.none {
-		font-style: italic;
-	}
+.detail-title {
+	margin-block-end: .25rem;
+	color: var(--text-muted);
+	font-size: .75rem;
+}
 
-	// Break after the 2nd element
-	.column:nth-child(2n) {
-		page-break-after: always; // CSS 2.1 syntax
-		break-after: always; // New syntax
-	}
-
+.labels-list {
+	margin-block-end: 1rem;
 }
 
 .details.labels-list,
@@ -1444,7 +1558,7 @@ h2 .button {
 	:deep(.multiselect) {
 		.input-wrapper {
 			&:not(:focus-within, :hover) {
-				background: transparent;
+				background: var(--task-card-wash);
 				border-color: transparent;
 			}
 		}
@@ -1499,35 +1613,138 @@ h2 .button {
 	}
 }
 
-.action-buttons {
-	@media screen and (min-width: $tablet) {
-		position: sticky;
-		inset-block-start: $navbar-height + 1.5rem;
-		align-self: flex-start;
+.task-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-items: start;
+	gap: 1.5rem;
+	margin-block-start: .75rem;
+}
+
+.detail-content {
+	min-inline-size: 0;
+
+	> .content {
+		margin-block-end: 1rem;
 	}
 
-	.button {
-		inline-size: 100%;
+	:deep(h2.task-section-title) {
 		margin-block-end: .5rem;
-		justify-content: left;
+		padding-block-end: .375rem;
+		border-block-end: 1px solid var(--border);
+		font-size: 1.0625rem;
+		line-height: 1.4;
+	}
 
-		&.has-light-text {
-			color: var(--white);
+	:deep(.comments-heading) {
+		flex-wrap: wrap;
+		gap: .25rem .75rem;
+	}
+}
+
+.description :deep(.tiptap__task-description) {
+	margin-inline-start: 0;
+
+	.ProseMirror {
+		max-inline-size: 63ch;
+		font-size: .9375rem;
+		line-height: 1.56;
+	}
+
+	@media (pointer: coarse) {
+		.ProseMirror[contenteditable='true'] {
+			font-size: 1rem;
+		}
+	}
+}
+
+.action-buttons {
+	min-inline-size: 0;
+
+	> .created {
+		margin: .25rem .5rem 0;
+		overflow-wrap: anywhere;
+	}
+}
+
+.task-action-panel {
+	display: grid;
+	gap: .25rem;
+	padding: .5rem;
+	border: 1px solid var(--border);
+	border-radius: $radius-large;
+	background-color: var(--task-card-wash);
+
+	> .button {
+		inline-size: 100%;
+		min-inline-size: 0;
+		min-block-size: 2rem;
+		justify-content: flex-start;
+		gap: .5rem;
+		padding: .3125rem .5rem;
+		box-shadow: none;
+		font-size: .8125rem;
+		font-weight: 600;
+		line-height: 1.25;
+		text-transform: none;
+		text-align: start;
+		overflow-wrap: anywhere;
+
+		&:not(.is-danger, .is-pending) {
+			background-color: color-mix(in srgb, var(--scheme-main) 45%, transparent);
+			color: var(--text);
+
+			&:hover {
+				background-color: var(--scheme-main);
+			}
 		}
 
-		&.button--mark-done {
-			background-color: transparent;
-			box-shadow: none;
+		&.is-danger:not(:hover, :focus) {
+			color: var(--danger-text);
+		}
 
-			// bright brand green with fixed dark text passes contrast in both themes
-			&.is-pending {
-				background-color: var(--success);
-				color: hsl(215, 27.9%, 16.9%);
+		&.button--mark-done.is-pending {
+			// Bright brand green with fixed dark text passes contrast in both themes.
+			background-color: var(--success);
+			color: hsl(215, 27.9%, 16.9%);
 
-				&:hover,
-				&:focus {
-					filter: brightness(1.05);
-				}
+			&:hover,
+			&:focus {
+				filter: brightness(1.05);
+			}
+		}
+
+		@media (pointer: coarse) {
+			min-block-size: 2.75rem;
+		}
+	}
+}
+
+.action-heading {
+	margin-block-start: .5rem;
+	padding-inline: .5rem;
+	color: var(--text-muted);
+	font-size: .75rem;
+	font-weight: 600;
+}
+
+@media screen {
+	@container task-card (width > 650px) {
+		.task-layout:has(> .action-buttons) {
+			grid-template-columns: minmax(0, 1fr) minmax(225px, 28%);
+		}
+
+		.action-buttons {
+			position: sticky;
+			inset-block-start: $navbar-height + 1.5rem;
+		}
+
+		.is-modal .action-buttons {
+			inset-block-start: 6.5rem;
+
+			// The fixed close button moves outside the modal at this viewport width.
+			@media (width >= calc(#{$desktop} + 84px)) {
+				inset-block-start: 0;
 			}
 		}
 	}
@@ -1540,35 +1757,8 @@ h2 .button {
 	}
 }
 
-.is-modal .action-buttons {
-	// we need same top margin for the modal close button 
-	@media screen and (min-width: $tablet) {
-		inset-block-start: 6.5rem;
-	}
-	// this is the moment when the fixed close button is outside the modal
-	// => we can fill up the space again
-	@media screen and (width >= calc(#{$desktop} + 84px)) {
-		inset-block-start: 0;
-	}
-}
-
 .checklist-summary {
 	padding-inline-start: .25rem;
-}
-
-.detail-content {
-	@media print {
-		inline-size: 100% !important;
-	}
-}
-
-.action-heading {
-	text-transform: uppercase;
-	color: var(--grey-700);
-	font-size: .75rem;
-	font-weight: 700;
-	margin: .5rem 0;
-	display: inline-block;
 }
 
 .scroll-to-comments-button {
