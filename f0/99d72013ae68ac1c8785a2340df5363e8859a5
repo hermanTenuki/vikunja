@@ -1,0 +1,58 @@
+frontend/src/client/queries/comments.ts
+  s_3f0a73db53c81a::t_1d2deda5d6844f 94-95,100,103-107
+  s_3f0a73db53c81a::t_e27535cb73dc3a 18,87-93,96-99,101-102,108
+  s_3f0a73db53c81a::t_b749f40221c1cf 109-110
+frontend/src/router/index.ts
+  s_3f0a73db53c81a::t_ebbeff1c54f03f 5,34-38,634-641
+frontend/src/components/tasks/partials/Comments.vue
+  s_3f0a73db53c81a::t_20e79d1eb14502 330
+  s_3f0a73db53c81a::t_e27535cb73dc3a 231,256,326,329,331-333,432-439,444-452,456-457,459-469
+  s_3f0a73db53c81a::t_17e823b5279b85 224,453-455
+  s_3f0a73db53c81a::t_1d2deda5d6844f 259,440-443,458
+  s_3f0a73db53c81a::t_0cdf8cd0ad86fd 470
+frontend/src/helpers/saveLastVisited.ts
+  s_3f0a73db53c81a::t_ebbeff1c54f03f 5,14-19
+frontend/src/i18n/index.ts
+  s_3f0a73db53c81a::t_39e00557b92923 114-117
+frontend/src/views/tasks/TaskDetailView.vue
+  s_3f0a73db53c81a::t_e27535cb73dc3a 449,704,911,923-927,929-935,1082
+  s_3f0a73db53c81a::t_1d2deda5d6844f 922,928
+frontend/src/components/input/editor/TaskLinkView.vue
+  s_3f0a73db53c81a::t_ebbeff1c54f03f 19,28,32-37,41-47
+frontend/src/components/tasks/partials/commentReplyContext.ts
+  s_3f0a73db53c81a::t_e27535cb73dc3a 14
+frontend/src/components/input/AsyncEditor.ts
+  s_3f0a73db53c81a::t_17e823b5279b85 3-5
+frontend/src/composables/useRedirectToLastVisited.ts
+  s_3f0a73db53c81a::t_ebbeff1c54f03f 15
+frontend/src/helpers/parseTaskCommentId.ts
+  s_3f0a73db53c81a::t_ebbeff1c54f03f 1-8
+frontend/src/components/input/editor/TaskLinkPill.vue
+  s_3f0a73db53c81a::t_39e00557b92923 31,38,87,91-95,123
+  s_3f0a73db53c81a::t_ebbeff1c54f03f 30,32-37,39,58,77,88-90,96,151-152
+frontend/src/i18n/lang/en.json
+  s_3f0a73db53c81a::t_39e00557b92923 1279
+frontend/tests/e2e/task/comment-link.spec.ts
+  s_3f0a73db53c81a::t_e711f1303a02e9 2-4,6-34,37-60,62-68,70,73-82,88-100,102-108,110,115,117-122,124-137,139-199
+  s_3f0a73db53c81a::t_2d97f6fd398592 101,109,111-113
+  s_3f0a73db53c81a::t_12687fe597e478 5,36,61,71-72,83-87
+  s_3f0a73db53c81a::t_f863bfbd768d8e 1
+  s_3f0a73db53c81a::t_439f194dd60129 35,69,114,138
+  s_3f0a73db53c81a::t_810dc1bc435e1f 116,123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f099d72013ae68ac1c8785a2340df5363e8859a5",
+  "prompts": {},
+  "sessions": {
+    "s_3f0a73db53c81a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a261d7-dc4a-7030-add6-cfe253cb1e7e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
