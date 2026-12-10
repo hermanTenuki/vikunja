@@ -15,6 +15,7 @@ import type {
 	TaskComment,
 	TaskCommentsListData,
 } from '@/client/generated'
+import {queryClient} from '@/client/queryClient'
 import {contextMutationOptions} from './contextMutation'
 import {relateNewTaskLinks} from './linkedTaskRelations'
 import {
@@ -81,6 +82,30 @@ export function commentsQuery(taskId: number, order: CommentOrder, page: number)
 			return previousTaskId === taskId ? previousData : undefined
 		},
 	})
+}
+
+export async function findCommentPage(
+	taskId: number,
+	order: CommentOrder,
+	currentPage: number,
+	commentId: number,
+	signal: AbortSignal,
+): Promise<number | undefined> {
+	if (signal.aborted) return
+
+	const fetchPage = (page: number) => queryClient.fetchQuery(commentsQuery(taskId, order, page))
+	const containsComment = (page: CommentPage) => page.items.some(comment => comment.id === commentId)
+
+	const current = await fetchPage(currentPage)
+	if (signal.aborted) return
+	if (containsComment(current)) return currentPage
+
+	for (let page = 1; page <= current.total_pages; page++) {
+		if (page === currentPage) continue
+		const candidate = await fetchPage(page)
+		if (signal.aborted) return
+		if (containsComment(candidate)) return page
+	}
 }
 
 export function mapCommentEverywhere(

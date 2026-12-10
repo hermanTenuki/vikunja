@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteLocation } from 'vue-router'
 import {saveLastVisited} from '@/helpers/saveLastVisited'
 import {getSensitiveParam} from '@/helpers/sensitiveQueryParams'
+import {parseTaskCommentId} from '@/helpers/parseTaskCommentId'
 
 import {getProjectViewId} from '@/helpers/projectView'
 import {parseDateOrString} from '@/helpers/time/parseDateOrString'
@@ -30,6 +31,11 @@ import NotFoundComponent from '@/views/404.vue'
 const router = createRouter({
 	history: createWebHistory(import.meta.env.BASE_URL),
 	scrollBehavior(to, from, savedPosition) {
+		// The task view handles comment anchors after the target page renders.
+		if (to.name === 'task.detail' && parseTaskCommentId(to.hash) !== null) {
+			return false
+		}
+
 		// If the user is using their forward/backward keys to navigate, we want to restore the scroll view
 		if (savedPosition) {
 			return savedPosition
@@ -625,11 +631,14 @@ export async function getAuthForRoute(
 		localStorage.getItem('emailConfirmToken') === null
 
 	if (isValidUserAppRoute) {
-		saveLastVisited(to.name as string, to.params, to.query)
-	}
-
-	if (isValidUserAppRoute) {
-		return {name: 'user.login'}
+		const commentHash = to.name === 'task.detail' && parseTaskCommentId(to.hash) !== null ? to.hash : undefined
+		saveLastVisited(to.name as string, to.params, to.query, commentHash)
+		return commentHash
+			? {
+				name: 'user.login',
+				hash: '',
+			}
+			: {name: 'user.login'}
 	}
 	
 	if(localStorage.getItem('emailConfirmToken') !== null && to.name !== 'user.login') {

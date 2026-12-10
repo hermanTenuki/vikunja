@@ -27,6 +27,16 @@
 			>{{ projectPrefix }} <span aria-hidden="true">›</span></span>
 			<span class="task-link-pill__identifier">{{ getTaskIdentifier(state.task) }}</span>
 			<span class="task-link-pill__title">{{ state.task.title }}</span>
+			<span
+				v-if="commentLink"
+				class="task-link-pill__comment"
+			>
+				<Icon
+					:icon="['far', 'comments']"
+					aria-hidden="true"
+				/>
+				{{ $t('task.comment.linkLabel', {id: commentLink.id}) }}
+			</span>
 			<template v-if="state.task.done">
 				<Icon
 					icon="check-double"
@@ -45,6 +55,7 @@ import type {TaskResponse} from '@/client/queries/tasks'
 import {getTaskIdentifier} from '@/helpers/task'
 import {getProjectTitle} from '@/helpers/getProjectTitle'
 import {parseTaskIdFromUrl} from '@/helpers/parseTaskIdFromUrl'
+import {parseTaskCommentId} from '@/helpers/parseTaskCommentId'
 import {useTask} from '@/composables/useTask'
 import {useBaseStore} from '@/stores/base'
 import {useProjects} from '@/composables/useProjects'
@@ -63,7 +74,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-	open: [task: TaskResponse]
+	open: [task: TaskResponse, commentHash?: string]
 }>()
 
 const baseStore = useBaseStore()
@@ -73,6 +84,16 @@ const providedProjectId = inject(taskLinkCurrentProjectIdKey, null)
 const currentProjectId = computed(() => providedProjectId?.value ?? (baseStore.currentProjectId || undefined))
 
 const taskId = computed(() => parseTaskIdFromUrl(props.href))
+const commentLink = computed(() => {
+	const start = props.href.indexOf('#')
+	if (start === -1) return
+	const hash = props.href.slice(start)
+	const id = parseTaskCommentId(hash)
+	return id === null ? undefined : {
+		id,
+		hash,
+	}
+})
 const query = useTask(() => taskId.value ?? 0)
 const state = computed<PillState>(() => {
 	if (taskId.value === null) return {status: 'invalid'}
@@ -99,7 +120,7 @@ function onClick(e: MouseEvent) {
 	}
 	e.preventDefault()
 	if (state.value.status === 'loaded') {
-		emit('open', state.value.task)
+		emit('open', state.value.task, commentLink.value?.hash)
 	}
 }
 </script>
@@ -127,7 +148,8 @@ function onClick(e: MouseEvent) {
 	}
 
 	.task-link-pill__project,
-	.task-link-pill__identifier {
+	.task-link-pill__identifier,
+	.task-link-pill__comment {
 		color: var(--grey-600);
 		font-size: .85em;
 		white-space: nowrap;

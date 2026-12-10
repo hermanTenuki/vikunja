@@ -11,11 +11,7 @@ export const commentReplyContextKey: InjectionKey<CommentReplyContext> = Symbol(
 const HIGHLIGHT_CLASS = 'comment-highlight'
 const HIGHLIGHT_DURATION_MS = 1500
 
-export function scrollAndHighlightComment(id: number): void {
-	const el = document.getElementById(`comment-${id}`)
-	if (!el) {
-		return
-	}
+export function scrollAndHighlightComment(el: HTMLElement): void {
 	el.scrollIntoView({behavior: 'smooth', block: 'center', inline: 'nearest'})
 	el.classList.remove(HIGHLIGHT_CLASS)
 	// Re-apply on next frame so the animation restarts even if already running.

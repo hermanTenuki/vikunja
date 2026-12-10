@@ -221,13 +221,14 @@ import {useI18n} from 'vue-i18n'
 
 import BaseButton from '@/components/base/BaseButton.vue'
 import CustomTransition from '@/components/misc/CustomTransition.vue'
-import Editor from '@/components/input/AsyncEditor'
+import Editor, {loadEditor} from '@/components/input/AsyncEditor'
 import PaginationEmit from '@/components/misc/PaginationEmit.vue'
 import UserAvatar from '@/components/misc/UserAvatar.vue'
 
 import {useQuery} from '@tanstack/vue-query'
 import {
 	commentsQuery,
+	findCommentPage,
 	useCreateCommentMutation,
 	useUpdateCommentMutation,
 	useDeleteCommentMutation,
@@ -252,8 +253,10 @@ const props = withDefaults(defineProps<{
 	taskId: number,
 	projectId: number,
 	canWrite?: boolean,
+	commentTarget?: {id: number},
 }>(), {
 	canWrite: true,
+	commentTarget: undefined,
 })
 
 const copy = useCopyToClipboard()
@@ -320,8 +323,13 @@ const newCommentEditor = ref<{setReplyContent: (html: string) => Promise<void>} 
 
 provide(commentReplyContextKey, {
 	findComment: (id: number) => comments.value.find(c => c.id === id),
-	scrollToComment: scrollAndHighlightComment,
+	scrollToComment,
 })
+
+function scrollToComment(id: number) {
+	const element = commentsRef.value?.querySelector<HTMLElement>(`:scope > .comments > [id="comment-${id}"]`)
+	if (element) scrollAndHighlightComment(element)
+}
 
 // Strip <mention-user> elements from a reply quote so reposting the parent
 // body doesn't trigger fresh notifications for users mentioned in the
@@ -420,6 +428,45 @@ watch(() => props.taskId, (_taskId, previousTaskId) => {
 	commentToDelete.value = null
 	showDeleteModal.value = false
 })
+
+let handledCommentTarget: typeof props.commentTarget
+watch(
+	[() => props.commentTarget, () => props.taskId, commentSortOrder, enabled],
+	async ([target, taskId, order, commentsEnabled], _, onCleanup) => {
+		if (!target || target === handledCommentTarget || !commentsEnabled) return
+
+		const controller = new AbortController()
+		const stopPageWatch = watch(currentPage, () => controller.abort(), {flush: 'sync'})
+		onCleanup(() => {
+			controller.abort()
+			stopPageWatch()
+		})
+		const page = await findCommentPage(taskId, order, currentPage.value, target.id, controller.signal)
+			.catch(() => undefined)
+			.finally(stopPageWatch)
+		if (controller.signal.aborted) return
+
+		handledCommentTarget = target
+		if (page === undefined) return
+
+		currentPage.value = page
+		// The rows mount before their lazy editors have rendered the comment bodies.
+		await loadEditor().catch(() => undefined)
+		await new Promise<number>(requestAnimationFrame)
+		if (
+			!controller.signal.aborted &&
+			currentPage.value === page &&
+			!commentQuery.isPlaceholderData.value &&
+			commentQuery.data.value?.page === page
+		) {
+			scrollToComment(target.id)
+		}
+	},
+	{
+		immediate: true,
+		flush: 'post',
+	},
+)
 
 const editorActive = ref(true)
 const creating = ref(false)

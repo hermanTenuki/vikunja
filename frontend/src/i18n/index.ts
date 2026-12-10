@@ -111,7 +111,10 @@ export async function setLanguage(lang: SupportedLocale): Promise<SupportedLocal
 					},
 					filters: {applied: 'Применены фильтры'},
 					project: {views: {viewActions: 'Действия с представлением'}},
-					task: {detail: {duePast: 'Истекло {at}'}},
+					task: {
+						detail: {duePast: 'Истекло {at}'},
+						comment: {linkLabel: 'Комментарий №{id}'},
+					},
 				})
 			}
 		} catch (e) {

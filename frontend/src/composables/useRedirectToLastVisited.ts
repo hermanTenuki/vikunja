@@ -12,6 +12,7 @@ function getLastVisitedRoute() {
 		name: last.name,
 		params: last.params,
 		query: last.query,
+		...(last.hash ? {hash: last.hash} : {}),
 	}
 }
 

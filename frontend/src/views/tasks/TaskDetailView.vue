@@ -446,6 +446,7 @@
 						:can-write="canWrite"
 						:task-id="taskId"
 						:project-id="task.project_id"
+						:comment-target="commentTarget"
 					/>
 
 					<!-- Marker element for scroll-to-bottom button visibility -->
@@ -700,6 +701,7 @@ import Reactions from '@/components/input/Reactions.vue'
 
 import {getProjectTitle} from '@/helpers/getProjectTitle'
 import {getDefaultProjectView, getProjectViewId} from '@/helpers/projectView'
+import {parseTaskCommentId} from '@/helpers/parseTaskCommentId'
 import {scrollIntoView} from '@/helpers/scrollIntoView'
 import {getScrollParent} from '@/helpers/getScrollParent'
 import {TASK_REPEAT_MODES} from '@/types/IRepeatMode'
@@ -906,7 +908,7 @@ const project = computed(() => projectList.projects[task.value.project_id ?? 0])
 const projectRoute = computed(() => ({
 	name: 'project.index',
 	params: {projectId: task.value.project_id},
-	hash: route.hash,
+	hash: parseTaskCommentId(route.hash) === null ? route.hash : '',
 }))
 
 const canWrite = computed(() => (
@@ -916,6 +918,20 @@ const canWrite = computed(() => (
 const color = computed(() => getHexColor(task.value.hex_color))
 
 const isModal = computed(() => Boolean(props.backdropView))
+
+const loadedTaskId = computed(() => task.value.id)
+const commentTarget = computed(() => {
+	const {name, params, hash} = router.currentRoute.value
+	if (
+		name !== 'task.detail' ||
+		Number(params.id) !== props.taskId ||
+		loadedTaskId.value !== props.taskId ||
+		router.options.history.state.backdropView !== props.backdropView
+	) return
+
+	const id = parseTaskCommentId(hash)
+	return id === null ? undefined : {id}
+})
 
 const heading = ref<HTMLElement | null>(null)
 
@@ -1063,7 +1079,7 @@ watch(taskQuery.task, async (loaded, previous) => {
 	if (loaded.is_unread) markTaskRead.mutateAsync(loaded.id).catch(() => {})
 	if (lastProject.value) baseStore.setCurrentProjectIfNotSet(lastProject.value)
 	await nextTick()
-	if (loaded.id !== previous?.id) scrollToHeading()
+	if (loaded.id !== previous?.id && !commentTarget.value) scrollToHeading()
 	resolveScrollContainer()
 	updateScrollable()
 	visible.value = true
