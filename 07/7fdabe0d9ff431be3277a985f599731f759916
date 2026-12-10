@@ -1,0 +1,33 @@
+frontend/src/components/home/HomeBoardTile.vue
+  s_20031e59f094e9::t_0f965c81b59f6a 44,129-130,142-144,146,153-155,157-160
+  s_204b17408a4861::t_99aafaca4bdd5e 131,134,138,145,156
+  s_204b17408a4861::t_e8e7bed15ad991 147
+frontend/tests/e2e/task/overview.spec.ts
+  s_20031e59f094e9::t_1ceca16ce61ed0 378-385,390-405,409-413,418-425,429,431-434
+  s_20031e59f094e9::t_fdef37c3b50e39 373-377,386-389,406-408,414
+  s_204b17408a4861::t_99aafaca4bdd5e 415-417,426-428,430
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "077fdabe0d9ff431be3277a985f599731f759916",
+  "prompts": {},
+  "sessions": {
+    "s_20031e59f094e9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2618f-223a-7442-91bb-078061ee0ba0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    },
+    "s_204b17408a4861": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2618e-22fa-7343-9fcd-7ea87e77ba74",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
