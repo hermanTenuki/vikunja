@@ -44,7 +44,7 @@
 						for="password"
 					>{{ $t('user.auth.password') }}</label>
 					<RouterLink
-						v-if="localAuthEnabled"
+						v-if="configStore.passwordResetEnabled"
 						:to="{ name: 'user.password-reset.request' }"
 						class="reset-password-link"
 					>

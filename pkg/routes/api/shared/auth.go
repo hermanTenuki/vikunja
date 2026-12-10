@@ -31,9 +31,12 @@ import (
 	"code.vikunja.io/api/pkg/modules/avatar"
 	"code.vikunja.io/api/pkg/modules/keyvalue"
 	"code.vikunja.io/api/pkg/user"
+	"code.vikunja.io/api/pkg/web/handler"
 
 	"xorm.io/xorm"
 )
+
+const passwordResetDisabledMessage = "Password reset is disabled on this instance."
 
 // UserRegister carries the fields accepted by the public registration endpoint:
 // username, password and email (from APIUserPassword) plus the new user's
@@ -223,6 +226,10 @@ func LogoutSession(sid string) (endSessionURL string, err error) {
 // and invalidates all of that user's sessions, so a leaked password cannot be
 // used after a reset. Shared by v1 and v2.
 func ResetPassword(reset *user.PasswordReset) error {
+	if !config.ServiceEnablePasswordReset.GetBool() {
+		return handler.ErrGenericForbidden{Message: passwordResetDisabledMessage}
+	}
+
 	s := db.NewSession()
 	defer s.Close()
 	defer events.CleanupPending(s)
@@ -248,6 +255,10 @@ func ResetPassword(reset *user.PasswordReset) error {
 // RequestPasswordResetToken issues a password-reset token for the account with
 // the given email and sends it via email. Shared by v1 and v2.
 func RequestPasswordResetToken(req *user.PasswordTokenRequest) error {
+	if !config.ServiceEnablePasswordReset.GetBool() {
+		return handler.ErrGenericForbidden{Message: passwordResetDisabledMessage}
+	}
+
 	s := db.NewSession()
 	defer s.Close()
 

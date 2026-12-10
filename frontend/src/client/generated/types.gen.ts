@@ -1115,6 +1115,10 @@ export type LinkedIdentity = {
 
 export type LocalAuthInfo = {
     enabled?: boolean;
+    /**
+     * Whether unauthenticated users can request and redeem password reset tokens for local accounts.
+     */
+    password_reset_enabled?: boolean;
     registration_enabled?: boolean;
 };
 
@@ -12043,6 +12047,10 @@ export type AuthPasswordResetData = {
 
 export type AuthPasswordResetErrors = {
     /**
+     * Password reset is disabled.
+     */
+    403: VikunjaErrorModel;
+    /**
      * Error
      */
     default: VikunjaErrorModel;
@@ -12067,6 +12075,10 @@ export type AuthPasswordTokenData = {
 };
 
 export type AuthPasswordTokenErrors = {
+    /**
+     * Password reset is disabled.
+     */
+    403: VikunjaErrorModel;
     /**
      * Error
      */

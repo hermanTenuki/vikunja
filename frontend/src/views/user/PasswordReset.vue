@@ -1,5 +1,5 @@
 <template>
-	<div>
+	<div v-if="configStore.passwordResetEnabled">
 		<Message
 			v-if="errorMsg"
 			class="mbe-4"
@@ -48,6 +48,15 @@
 			</div>
 		</form>
 	</div>
+	<div v-else>
+		<Message>{{ $t('user.auth.passwordResetDisabled') }}</Message>
+		<XButton
+			:to="{ name: 'user.login' }"
+			class="mbs-4"
+		>
+			{{ $t('user.auth.login') }}
+		</XButton>
+	</div>
 </template>
 
 <script setup lang="ts">
@@ -61,7 +70,9 @@ import Message from '@/components/misc/Message.vue'
 import {getErrorText} from '@/message'
 import Password from '@/components/input/Password.vue'
 import {getSensitiveParam} from '@/helpers/sensitiveQueryParams'
+import {useConfigStore} from '@/stores/config'
 
+const configStore = useConfigStore()
 const credentials = reactive({
 	password: '',
 })

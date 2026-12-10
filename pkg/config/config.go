@@ -60,6 +60,7 @@ const (
 	ServiceMotd                           Key = `service.motd`
 	ServiceEnableLinkSharing              Key = `service.enablelinksharing`
 	ServiceEnableRegistration             Key = `service.enableregistration`
+	ServiceEnablePasswordReset            Key = `service.enablepasswordreset`
 	ServiceEnableTaskAttachments          Key = `service.enabletaskattachments`
 	ServiceTimeZone                       Key = `service.timezone`
 	ServiceEnableTaskComments             Key = `service.enabletaskcomments`
@@ -395,6 +396,7 @@ func initDefaultConfig() {
 	ServiceMotd.setDefault("")
 	ServiceEnableLinkSharing.setDefault(true)
 	ServiceEnableRegistration.setDefault(true)
+	ServiceEnablePasswordReset.setDefault(true)
 	ServiceEnableTaskAttachments.setDefault(true)
 	ServiceTimeZone.setDefault("GMT")
 	ServiceEnableTaskComments.setDefault(true)

@@ -93,6 +93,7 @@ function defaultConfig(): ConfigState {
 			local: {
 				enabled: true,
 				registration_enabled: true,
+				password_reset_enabled: true,
 			},
 			ldap: {
 				enabled: false,
@@ -113,6 +114,7 @@ export const useConfigStore = defineStore('config', () => {
 	const state: ConfigState = reactive(defaultConfig())
 
 	const migratorsEnabled = computed(() => state.available_migrators?.length > 0)
+	const passwordResetEnabled = computed(() => state.auth.local.enabled && state.auth.local.password_reset_enabled)
 	const apiBase = computed(() => new URL(`${getApiRootUrl()}/`, window.location.origin).href.replace(/\/$/, ''))
 
 	function setConfig(config: VikunjaInfos) {
@@ -180,6 +182,7 @@ export const useConfigStore = defineStore('config', () => {
 		...toRefs(state),
 
 		migratorsEnabled,
+		passwordResetEnabled,
 		apiBase,
 		setConfig,
 		isProFeatureEnabled,

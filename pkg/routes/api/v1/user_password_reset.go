@@ -27,13 +27,14 @@ import (
 
 // UserResetPassword is the handler to change a users password
 // @Summary Resets a password
-// @Description Resets a user email with a previously reset token.
+// @Description Sets a new password using a previously issued reset token. Returns 403 when password reset is disabled.
 // @tags user
 // @Accept json
 // @Produce json
 // @Param credentials body user.PasswordReset true "The token with the new password."
 // @Success 200 {object} models.Message
 // @Failure 400 {object} web.HTTPError "Bad token provided."
+// @Failure 403 {object} web.HTTPError "Password reset is disabled."
 // @Failure 500 {object} models.Message "Internal error"
 // @Router /user/password/reset [post]
 func UserResetPassword(c *echo.Context) error {
@@ -57,12 +58,13 @@ func UserResetPassword(c *echo.Context) error {
 
 // UserRequestResetPasswordToken is the handler to change a users password
 // @Summary Request password reset token
-// @Description Requests a token to reset a users password. The token is sent via email.
+// @Description Sends a password reset token to the given email address. Returns 403 when password reset is disabled.
 // @tags user
 // @Accept json
 // @Produce json
-// @Param credentials body user.PasswordTokenRequest true "The username of the user to request a token for."
+// @Param credentials body user.PasswordTokenRequest true "The email address to send a token to."
 // @Success 200 {object} models.Message
+// @Failure 403 {object} web.HTTPError "Password reset is disabled."
 // @Failure 404 {object} web.HTTPError "The user does not exist."
 // @Failure 500 {object} models.Message "Internal error"
 // @Router /user/password/token [post]

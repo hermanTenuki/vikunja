@@ -70,8 +70,9 @@ type AuthInfo struct {
 
 // LocalAuthInfo describes the local (username/password) authentication method.
 type LocalAuthInfo struct {
-	Enabled             bool `json:"enabled"`
-	RegistrationEnabled bool `json:"registration_enabled"`
+	Enabled              bool `json:"enabled"`
+	RegistrationEnabled  bool `json:"registration_enabled"`
+	PasswordResetEnabled bool `json:"password_reset_enabled" doc:"Whether unauthenticated users can request and redeem password reset tokens for local accounts."`
 }
 
 // LdapAuthInfo describes the LDAP authentication method.
@@ -135,6 +136,7 @@ func buildLegalInfo() LegalInfo {
 // BuildInfo assembles the public instance information returned by GET /info on
 // both API versions.
 func BuildInfo() VikunjaInfos {
+	localAuthEnabled := config.AuthLocalEnabled.GetBool()
 	enabledProFeatures := license.EnabledProFeatures()
 	proFeatureNames := make([]string, 0, len(enabledProFeatures))
 	for _, feature := range enabledProFeatures {
@@ -170,8 +172,9 @@ func BuildInfo() VikunjaInfos {
 		Legal: buildLegalInfo(),
 		AuthInfo: AuthInfo{
 			Local: LocalAuthInfo{
-				Enabled:             config.AuthLocalEnabled.GetBool(),
-				RegistrationEnabled: config.AuthLocalEnabled.GetBool() && config.ServiceEnableRegistration.GetBool(),
+				Enabled:              localAuthEnabled,
+				RegistrationEnabled:  localAuthEnabled && config.ServiceEnableRegistration.GetBool(),
+				PasswordResetEnabled: localAuthEnabled && config.ServiceEnablePasswordReset.GetBool(),
 			},
 			Ldap: LdapAuthInfo{
 				Enabled: config.AuthLdapEnabled.GetBool(),

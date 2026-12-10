@@ -1,5 +1,5 @@
 <template>
-	<div>
+	<div v-if="configStore.passwordResetEnabled">
 		<Message
 			v-if="errorMsg"
 			variant="danger"
@@ -54,6 +54,15 @@
 			</div>
 		</form>
 	</div>
+	<div v-else>
+		<Message>{{ $t('user.auth.passwordResetDisabled') }}</Message>
+		<XButton
+			:to="{ name: 'user.login' }"
+			class="mbs-4"
+		>
+			{{ $t('user.auth.login') }}
+		</XButton>
+	</div>
 </template>
 
 <script setup lang="ts">
@@ -64,7 +73,9 @@ import {isRequestContextAbort} from '@/client/requestContext'
 import Message from '@/components/misc/Message.vue'
 import {getErrorText} from '@/message'
 import FormField from '@/components/input/FormField.vue'
+import {useConfigStore} from '@/stores/config'
 
+const configStore = useConfigStore()
 const passwordResetMutation = useRequestPasswordResetMutation()
 const email = ref('')
 const errorMsg = ref('')

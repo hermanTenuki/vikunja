@@ -2,6 +2,7 @@ import {QueryClient, VueQueryPlugin} from '@tanstack/vue-query'
 import {describe, it, expect, vi} from 'vitest'
 import {mount, flushPromises} from '@vue/test-utils'
 import {createI18n} from 'vue-i18n'
+import {createPinia} from 'pinia'
 import RequestPasswordReset from './RequestPasswordReset.vue'
 import FormField from '@/components/input/FormField.vue'
 import en from '@/i18n/lang/en.json'
@@ -19,7 +20,7 @@ describe('RequestPasswordReset', () => {
 
 		const wrapper = mount(RequestPasswordReset, {
 			global: {
-				plugins: [i18n, [VueQueryPlugin, {queryClient: new QueryClient()}]],
+				plugins: [createPinia(), i18n, [VueQueryPlugin, {queryClient: new QueryClient()}]],
 				directives: {focus: {}},
 				stubs: {XButton: true, FormField: true},
 				config: {

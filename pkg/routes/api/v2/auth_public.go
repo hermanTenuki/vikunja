@@ -84,6 +84,8 @@ func RegisterPublicAuthRoutes(api huma.API) {
 
 func registerLocalAuthRoutes(api huma.API) {
 	authTags := []string{"auth"}
+	passwordResetDisabled := defaultErrorResponse(api)
+	passwordResetDisabled.Description = "Password reset is disabled."
 
 	Register(api, huma.Operation{
 		OperationID: "auth-register",
@@ -104,6 +106,10 @@ func registerLocalAuthRoutes(api huma.API) {
 		DefaultStatus: http.StatusOK,
 		Tags:          authTags,
 		Security:      publicSecurity,
+		Responses: map[string]*huma.Response{
+			"default": defaultErrorResponse(api),
+			"403":     passwordResetDisabled,
+		},
 	}, authRequestPasswordToken)
 
 	Register(api, huma.Operation{
@@ -115,6 +121,10 @@ func registerLocalAuthRoutes(api huma.API) {
 		DefaultStatus: http.StatusOK,
 		Tags:          authTags,
 		Security:      publicSecurity,
+		Responses: map[string]*huma.Response{
+			"default": defaultErrorResponse(api),
+			"403":     passwordResetDisabled,
+		},
 	}, authResetPassword)
 
 	Register(api, huma.Operation{

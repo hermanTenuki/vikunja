@@ -79,6 +79,11 @@
                     "comment": "Whether to let new users registering themselves or not"
                 },
                 {
+                    "key": "enablepasswordreset",
+                    "default_value": "true",
+                    "comment": "Allow unauthenticated users to request a password reset email and reset their password using a token. Disabling this also blocks previously issued reset tokens while disabled. Signed-in users can still change their password."
+                },
+                {
                     "key": "enabletaskattachments",
                     "default_value": "true",
                     "comment": "Whether to enable task attachments or not"

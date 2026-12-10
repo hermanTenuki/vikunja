@@ -2,6 +2,7 @@ import {QueryClient, VueQueryPlugin} from '@tanstack/vue-query'
 import {beforeEach, describe, it, expect, vi} from 'vitest'
 import {mount, flushPromises} from '@vue/test-utils'
 import {createI18n} from 'vue-i18n'
+import {createPinia} from 'pinia'
 import PasswordReset from './PasswordReset.vue'
 import Password from '@/components/input/Password.vue'
 import en from '@/i18n/lang/en.json'
@@ -22,7 +23,7 @@ const i18n = createI18n({legacy: false, locale: 'en', messages: {en}})
 function mountPasswordReset(errors: unknown[] = []) {
 	return mount(PasswordReset, {
 		global: {
-			plugins: [i18n, [VueQueryPlugin, {queryClient: new QueryClient()}]],
+			plugins: [createPinia(), i18n, [VueQueryPlugin, {queryClient: new QueryClient()}]],
 			stubs: {XButton: true, Password: true},
 			config: {
 				errorHandler(err) {

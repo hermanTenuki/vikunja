@@ -528,13 +528,17 @@ const router = createRouter({
 	],
 })
 
-export async function getAuthForRoute(to: RouteLocation, authStore: {
-	authUser: boolean,
-	authLinkShare: boolean,
-	info: {pending_email?: string} | null,
-	verifyEmail: (token: string) => Promise<unknown>,
-	refreshUserInfo: () => Promise<unknown>,
-}) {
+export async function getAuthForRoute(
+	to: RouteLocation,
+	authStore: {
+		authUser: boolean,
+		authLinkShare: boolean,
+		info: {pending_email?: string} | null,
+		verifyEmail: (token: string) => Promise<unknown>,
+		refreshUserInfo: () => Promise<unknown>,
+	},
+	passwordResetEnabled = true,
+) {
 	// vue-router already decoded to.hash once, so slicing off the prefix yields the original
 	// fullPath (e.g. /oauth/authorize?...) losslessly — no extra decodeURIComponent needed.
 	const redirectDest = to.name === 'user.login' && to.hash.startsWith(REDIRECT_HASH_PREFIX)
@@ -577,7 +581,7 @@ export async function getAuthForRoute(to: RouteLocation, authStore: {
 		return {name: 'user.password-reset.reset', hash: '#userPasswordReset=' + resetToken}
 	}
 
-	if (typeof resetToken === 'undefined' && to.name === 'user.password-reset.reset') {
+	if (to.name === 'user.password-reset.reset' && !resetToken && passwordResetEnabled) {
 		return {name: 'user.login'}
 	}
 
@@ -589,6 +593,10 @@ export async function getAuthForRoute(to: RouteLocation, authStore: {
 		if (to.name !== 'user.login') {
 			return {name: 'user.login'}
 		}
+	}
+
+	if (!passwordResetEnabled && (to.name === 'user.password-reset.request' || to.name === 'user.password-reset.reset')) {
+		return
 	}
 
 	// Keep the destination in the address bar (not just per-browser localStorage) so a native
@@ -675,7 +683,11 @@ router.beforeEach(async (to, from) => {
 		}
 	}
 
-	const newRoute = await getAuthForRoute(to, authStore)
+	if (to.name === 'user.password-reset.request' || to.name === 'user.password-reset.reset') {
+		await useBaseStore().appReady
+	}
+
+	const newRoute = await getAuthForRoute(to, authStore, useConfigStore().passwordResetEnabled)
 	if(newRoute) {
 		// A string target (the decoded redirect destination for an authed browser) already
 		// carries its own query/path and no redirect hash, so navigate to it verbatim — don't
