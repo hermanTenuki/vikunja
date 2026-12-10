@@ -1,0 +1,55 @@
+frontend/src/views/user/PasswordReset.vue
+  s_7b7b43400db450::t_f7e1b6ffac7fea 2,51-59,73,75
+pkg/webtests/user_password_reset_test.go
+  s_7b7b43400db450::t_d1dfb58b969bf0 64
+  s_7b7b43400db450::t_ed9bd853510296 20,24-25,33-63,65-80
+  s_7b7b43400db450::t_53b555db6e17ca 81
+frontend/src/i18n/lang/en.json
+  s_7b7b43400db450::t_f7e1b6ffac7fea 114
+frontend/src/views/user/PasswordReset.test.ts
+  s_7b7b43400db450::t_f38459a8051c70 5,26
+pkg/routes/api/v1/user_password_reset.go
+  s_7b7b43400db450::t_1afd9b63e41c6c 30,37,61,65,67
+frontend/src/router/index.ts
+  s_7b7b43400db450::t_3f9fbab8a46445 531-541,584,598-601,686-690
+pkg/routes/api/shared/auth.go
+  s_7b7b43400db450::t_1afd9b63e41c6c 34,39-40,229-232,258-261
+pkg/config/config.go
+  s_7b7b43400db450::t_1afd9b63e41c6c 63,399
+pkg/routes/api/shared/info.go
+  s_7b7b43400db450::t_1afd9b63e41c6c 73-75,139,175-177
+frontend/src/views/user/RequestPasswordReset.test.ts
+  s_7b7b43400db450::t_f38459a8051c70 5,23
+pkg/routes/api/v2/auth_public.go
+  s_7b7b43400db450::t_1afd9b63e41c6c 87-88,109-112,124-127
+frontend/tests/e2e/user/password-reset.spec.ts
+  s_7b7b43400db450::t_f38459a8051c70 6-9,11-19,21,71-110
+  s_7b7b43400db450::t_d1dfb58b969bf0 24-25,47,60,66
+frontend/src/views/user/Login.vue
+  s_7b7b43400db450::t_f7e1b6ffac7fea 47
+config-raw.json
+  s_7b7b43400db450::t_1afd9b63e41c6c 82-85
+  s_7b7b43400db450::t_8387eee7e86193 81
+frontend/src/stores/config.ts
+  s_7b7b43400db450::t_f7e1b6ffac7fea 96,117,185
+frontend/src/views/user/RequestPasswordReset.vue
+  s_7b7b43400db450::t_f7e1b6ffac7fea 2,57-65,76,78
+frontend/src/client/generated/types.gen.ts
+  s_7b7b43400db450::t_f6c5ddee07c2ae 1118-1121,12049-12052,12078-12081
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3d172cf29dfd853ed1a0bbaf52f22d977beddee8",
+  "prompts": {},
+  "sessions": {
+    "s_7b7b43400db450": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a261ba-b471-7420-8072-1f1864786660",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
