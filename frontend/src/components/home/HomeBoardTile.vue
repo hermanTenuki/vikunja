@@ -41,6 +41,7 @@
 					v-for="bucket in tile.buckets"
 					:key="bucket.id"
 					class="home-board-tile__legend-item"
+					:class="{'is-done': bucket.isDone, 'is-attention': bucket.isAttention}"
 					data-cy="homeBoardBucket"
 				>
 					{{ bucket.title }} <strong>{{ bucket.count }}</strong>
@@ -125,18 +126,23 @@ const projectColor = computed(() => getHexColor(props.tile.project.hex_color))
 	overflow: hidden;
 }
 
-.home-board-tile__segment {
-	flex-basis: 0;
-	min-inline-size: 4px;
-	background: var(--grey-300);
+.home-board-tile__segment,
+.home-board-tile__legend-item {
+	--bucket-color: var(--text-muted);
 
 	&.is-attention {
-		background: var(--primary);
+		--bucket-color: var(--primary);
 	}
 
 	&.is-done {
-		background: var(--success);
+		--bucket-color: var(--success-text);
 	}
+}
+
+.home-board-tile__segment {
+	flex-basis: 0;
+	min-inline-size: 4px;
+	background: var(--bucket-color);
 }
 
 .home-board-tile__legend {
@@ -144,7 +150,14 @@ const projectColor = computed(() => getHexColor(props.tile.project.hex_color))
 	flex-wrap: wrap;
 	gap: .25rem .75rem;
 	font-size: .8rem;
-	color: var(--text-muted);
+}
+
+.home-board-tile__legend-item {
+	color: var(--bucket-color);
+
+	strong {
+		color: inherit;
+	}
 }
 
 // Below the tablet content width the tile is a compact button: title and open count only.

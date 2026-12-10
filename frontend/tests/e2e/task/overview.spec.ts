@@ -370,6 +370,68 @@ test.describe('Home Page Task Overview', () => {
 		await expect(legend).toHaveText(['Backlog 1', 'In progress 0'])
 	})
 
+	test('Matches favorite board bucket labels to segment colors in both themes', async ({
+		authenticatedPage: page,
+		apiContext,
+		userToken,
+	}) => {
+		const {project, view, backlog, inProgress, cancelled} = await seedKanban(apiContext, userToken)
+		const updatedView = await apiContext.patch(`/api/v2/projects/${project.id}/views/${view.id}`, {
+			headers: {Authorization: `Bearer ${userToken}`, 'Content-Type': 'application/merge-patch+json'},
+			data: {done_bucket_id: cancelled.id},
+		})
+		await expect(updatedView).toBeOK()
+		const bucketIds = [backlog.id, inProgress.id, inProgress.id, cancelled.id, cancelled.id, cancelled.id]
+		await TaskFactory.create(bucketIds.length, {project_id: project.id, done: (i: number) => i > 3})
+		await TaskBucketFactory.create(bucketIds.length, {
+			project_view_id: view.id,
+			bucket_id: (i: number) => bucketIds[i - 1],
+		})
+		await updateUserSettings(apiContext, userToken, {
+			frontend_settings: {color_schema: 'auto', home_attention_bucket_ids: [inProgress.id]},
+		})
+		await page.setViewportSize({width: 1440, height: 900})
+		await page.emulateMedia({colorScheme: 'light'})
+
+		await page.goto('/')
+
+		const tile = page.getByTestId('homeBoardTile')
+		const labels = tile.getByTestId('homeBoardBucket')
+		const segments = tile.locator('.home-board-tile__segment')
+		await expect(labels).toHaveText(['Backlog 1', 'In progress 2', 'Cancelled 3'])
+		await expect(segments).toHaveCount(3)
+		for (const colorScheme of ['light', 'dark'] as const) {
+			await page.emulateMedia({colorScheme})
+			await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${colorScheme}\\b`))
+			const segmentColors = await segments.evaluateAll(elements =>
+				elements.map(segment => getComputedStyle(segment).backgroundColor),
+			)
+			expect(new Set(segmentColors).size, `${colorScheme} segment colors`).toBe(3)
+			for (const [i, label] of (await labels.all()).entries()) {
+				await expect(segments.nth(i)).toBeVisible()
+				await expect(segments.nth(i)).toHaveCSS('flex-grow', String(i + 1))
+				await expect(label).toBeVisible()
+				const context = `${await label.innerText()} in ${colorScheme} theme`
+				await expect(label, `${context} label color`).toHaveCSS('color', segmentColors[i])
+				await expect(label.locator('strong'), `${context} count color`).toHaveCSS('color', segmentColors[i])
+				const contrast = await label.evaluate(element => {
+					// WCAG relative luminance from the browser's computed sRGB colors.
+					const luminance = (color: string) => {
+						const [red, green, blue] = color.match(/\d+(?:\.\d+)?/g)!.map(channel => {
+							const value = Number(channel) / 255
+							return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+						})
+						return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+					}
+					const background = luminance(getComputedStyle(element.closest('a')!).backgroundColor)
+					const text = luminance(getComputedStyle(element).color)
+					return (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05)
+				})
+				expect(contrast, `${context} text contrast`).toBeGreaterThanOrEqual(4.5)
+			}
+		}
+	})
+
 	test('Should open the kanban view when a favorite board tile is clicked', async ({authenticatedPage: page, apiContext, userToken}) => {
 		const {project, view} = await seedKanban(apiContext, userToken)
 
