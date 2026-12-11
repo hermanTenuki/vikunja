@@ -1,0 +1,24 @@
+deploy/deploy.sh
+  s_00336af367d9f9::t_b2309876ad770c 125
+  s_00336af367d9f9::t_63f533dfe8ef4c 79-86,89,93-95,99
+  s_00336af367d9f9::t_f099b49f358714 17,118
+  s_00336af367d9f9::t_cc3ddeccb70087 1-16,18-58,60-78,87-88,90-92,96-98,100-117,122-124,126,128-135
+  s_00336af367d9f9::t_85b8abd8abb57d 119-121,127
+  s_00336af367d9f9::t_1562f29bc5352b 59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "11ebd0ea7ebc30f2b7ce873584b1e10642aa6dd1",
+  "prompts": {},
+  "sessions": {
+    "s_00336af367d9f9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a263f7-32ce-74e1-862d-8ffc1534784a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Herman Schechkin <itseasy322@gmail.com>"
+    }
+  }
+}
